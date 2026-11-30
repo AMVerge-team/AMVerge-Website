@@ -124,7 +124,7 @@ export default function Translate() {
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiSuggestion, setAiSuggestion] = useState<{ text: string; model: string } | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<{ text: string; provider: string; model: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
   const PAGE_SIZE = 50;
@@ -375,7 +375,7 @@ export default function Translate() {
       if (!resp.ok) {
         setFeedback({ type: "error", text: data?.message || "AI suggestion failed." });
       } else if (data?.suggestion) {
-        setAiSuggestion({ text: data.suggestion, model: data.model || "Groq AI" });
+        setAiSuggestion({ text: data.suggestion, provider: data.provider || "AI", model: data.model || "" });
       }
     } catch {
       setFeedback({ type: "error", text: "Network error while requesting AI suggestion." });
@@ -806,7 +806,7 @@ export default function Translate() {
                       {aiSuggestion.text}
                     </div>
                     <div className="tr-ai-card-foot">
-                      <span>Groq AI · {aiSuggestion.model}</span>
+                      <span>{aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}</span>
                       <button
                         type="button"
                         className="tr-btn-ghost"
