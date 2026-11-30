@@ -134,7 +134,7 @@ export default function Translate() {
     fetch(`${API_BASE}/api/translations/auth/config`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setAuthConfig(d))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -154,7 +154,7 @@ export default function Translate() {
           setUser(null);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [token]);
 
   // Handle Discord OAuth callback (?code=...&state=...)
@@ -187,7 +187,7 @@ export default function Translate() {
           setUser(d.user);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         setSearchParams({}, { replace: true });
         if (returnLocale) navigate(`/translate/${returnLocale}`, { replace: true });
@@ -225,6 +225,7 @@ export default function Translate() {
 
   // Load selected locale strings (falls back to direct GitHub raw JSONs if Admin API is offline)
   const loadFromGitHubFallback = async (code: string) => {
+    if (!Object.prototype.hasOwnProperty.call(FALLBACK_LOCALES, code)) return;
     const built: StringEntry[] = [];
     await Promise.all(
       FALLBACK_NAMESPACES.map(async (ns) => {
