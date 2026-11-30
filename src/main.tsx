@@ -12,6 +12,7 @@ import { CliPage, ExtensionPage } from './pages/ProductPage.tsx'
 import Changelog from './pages/Changelog.tsx'
 import ChangelogRelease from './pages/ChangelogRelease.tsx'
 import FAQ from './pages/FAQ.tsx'
+import Translate from './pages/Translate.tsx'
 import NotFound from './pages/NotFound.tsx'
 
 createRoot(document.getElementById('root')!).render(
@@ -26,6 +27,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/changelog" element={<Changelog />} />
           <Route path="/changelog/:tag" element={<ChangelogRelease />} />
           <Route path="/faq" element={<FAQ />} />
+          <Route path="/translate" element={<Translate />} />
+          <Route path="/translate/:locale" element={<Translate />} />
           <Route path="/gallery" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>

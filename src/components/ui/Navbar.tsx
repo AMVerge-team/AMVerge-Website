@@ -11,6 +11,7 @@ const pages = [
     { to: "/faq", label: "FAQ" },
     { to: "/changelog", label: "Changelog" },
     { to: "/docs", label: "Docs" },
+    { to: "/translate", label: "Translate" },
 ];
 
 export default function Navbar() {
