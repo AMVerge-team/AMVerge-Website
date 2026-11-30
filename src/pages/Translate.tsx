@@ -194,11 +194,13 @@ export default function Translate() {
       });
   }, [searchParams, setSearchParams, navigate]);
 
-  // Load locales overview (falls back to static list if Admin API is offline)
+  // Load locales overview (requires Discord login)
   useEffect(() => {
-    if (locale) return;
+    if (locale || !user || !token) return;
     setLoadingLocales(true);
-    fetch(`${API_BASE}/api/translations/locales`)
+    fetch(`${API_BASE}/api/translations/locales`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.locales) {
@@ -219,7 +221,7 @@ export default function Translate() {
         );
       })
       .finally(() => setLoadingLocales(false));
-  }, [locale]);
+  }, [locale, user, token]);
 
   // Load selected locale strings (falls back to direct GitHub raw JSONs if Admin API is offline)
   const loadFromGitHubFallback = async (code: string) => {
@@ -255,8 +257,11 @@ export default function Translate() {
   };
 
   const reloadLocale = (code: string) => {
+    if (!token) return;
     setLoadingEntries(true);
-    fetch(`${API_BASE}/api/translations/locale/${encodeURIComponent(code)}`)
+    fetch(`${API_BASE}/api/translations/locale/${encodeURIComponent(code)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.entries) {
@@ -277,15 +282,15 @@ export default function Translate() {
   };
 
   useEffect(() => {
-    if (!locale) return;
+    if (!locale || !user || !token) return;
     setSelectedId("");
     reloadLocale(locale);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale]);
+  }, [locale, user, token]);
 
   const startDiscordLogin = () => {
     if (!authConfig.enabled || !authConfig.clientId) {
-      setAuthNotice("Discord OAuth is unavailable (Admin backend offline or AMVERGE_DISCORD_CLIENT_ID not set).");
+      setAuthNotice("Discord sign-in is temporarily unavailable. Please try again in a few minutes.");
       return;
     }
     setAuthNotice("");
@@ -482,6 +487,24 @@ export default function Translate() {
       return true;
     });
   }, [locales, langSearch, langFilter]);
+
+  // Require Discord login to access translation pages
+  if (!user) {
+    return (
+      <div className="page page-translate fade-in-children">
+        <div className="section-head">
+          <h1 className="page-title">
+            Translate <span>AMV</span>erge
+          </h1>
+          <p className="page-lead">
+            Sign in with Discord to browse languages, submit translations, and use AI suggestions.
+          </p>
+          {authControls}
+          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
+        </div>
+      </div>
+    );
+  }
 
   // Overview: Language Grid
   if (!locale) {
