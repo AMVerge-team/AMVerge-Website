@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa";
-import { FiArrowLeft, FiCheck, FiDownload, FiLogOut, FiSend, FiX } from "react-icons/fi";
+import { FiArrowLeft, FiCheck, FiDownload, FiLogOut, FiSend, FiX, FiZap } from "react-icons/fi";
 import useSEO from "../hooks/useSEO";
 import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
@@ -107,6 +107,7 @@ export default function Translate() {
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
 
   // Load Discord OAuth config & restore session
@@ -320,6 +321,37 @@ export default function Translate() {
     const approved = e.suggestions.find((s) => s.status === "approved");
     setDraft(approved ? approved.value : e.current || "");
     setFeedback(null);
+  };
+
+  const handleAiSuggest = async () => {
+    if (!activeEntry || !locale || !token) return;
+    setAiLoading(true);
+    setFeedback(null);
+    try {
+      const resp = await fetch(`${API_BASE}/api/translations/ai-suggest`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          locale,
+          namespace: activeEntry.namespace,
+          key: activeEntry.key,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setFeedback({ type: "error", text: data?.message || "AI suggestion failed." });
+      } else if (data?.suggestion) {
+        setDraft(data.suggestion);
+        setFeedback({ type: "success", text: "AI draft loaded. Review and edit before submitting." });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Network error while requesting AI suggestion." });
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -576,7 +608,7 @@ export default function Translate() {
                 />
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <div>
                   {feedback && (
                     <span className={feedback.type === "error" ? "tr-error" : "tr-success"}>
@@ -584,14 +616,25 @@ export default function Translate() {
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className="tr-btn-accent"
-                  disabled={!user || !draft.trim() || submitting}
-                  onClick={handleSubmit}
-                >
-                  <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
-                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    disabled={!user || aiLoading}
+                    onClick={handleAiSuggest}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                  >
+                    <FiZap /> {aiLoading ? "Thinking..." : "AI Suggest"}
+                  </button>
+                  <button
+                    type="button"
+                    className="tr-btn-accent"
+                    disabled={!user || !draft.trim() || submitting}
+                    onClick={handleSubmit}
+                  >
+                    <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
+                  </button>
+                </div>
               </div>
 
               {activeEntry.suggestions.length > 0 && (
