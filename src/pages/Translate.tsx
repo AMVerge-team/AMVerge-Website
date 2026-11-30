@@ -102,10 +102,19 @@ export default function Translate() {
       .catch(() => {});
   }, [token]);
 
-  // Handle Discord OAuth callback (?code=...)
+  // Handle Discord OAuth callback (?code=...&state=...)
   useEffect(() => {
     const code = searchParams.get("code");
     if (!code) return;
+    const state = searchParams.get("state") || "";
+    const expectedState = sessionStorage.getItem("amverge_oauth_state") || "";
+    sessionStorage.removeItem("amverge_oauth_state");
+
+    if (!state || !expectedState || state !== expectedState) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
+
     const redirectUri = `${window.location.origin}/translate`;
     const returnLocale = sessionStorage.getItem("amverge_translate_return") || "";
     sessionStorage.removeItem("amverge_translate_return");
@@ -174,8 +183,12 @@ export default function Translate() {
   const startDiscordLogin = () => {
     if (!authConfig.clientId) return;
     if (locale) sessionStorage.setItem("amverge_translate_return", locale);
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const state = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem("amverge_oauth_state", state);
     const redirectUri = encodeURIComponent(`${window.location.origin}/translate`);
-    const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(authConfig.clientId)}&redirect_uri=${redirectUri}&response_type=code&scope=identify`;
+    const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(authConfig.clientId)}&redirect_uri=${redirectUri}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
     window.location.href = url;
   };
 
