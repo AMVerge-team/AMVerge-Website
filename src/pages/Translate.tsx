@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa";
-import { FiArrowLeft, FiArrowRight, FiCheck, FiDownload, FiLogOut, FiSearch, FiSend, FiX, FiZap } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiDownload, FiLogOut, FiSearch, FiSend, FiX, FiZap } from "react-icons/fi";
 import useSEO from "../hooks/useSEO";
 import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
@@ -643,17 +643,57 @@ export default function Translate() {
 
           {activeEntry ? (
             <div className="tr-editor-pane">
+              <div className="tr-pane-head">
+                <div className="tr-list-key">
+                  <span className={`tr-status-dot ${getEntryStatus(activeEntry)}`} />
+                  {activeEntry.namespace}.json / <strong>{activeEntry.key}</strong>
+                </div>
+                <div className="tr-pane-nav">
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    title="Previous string"
+                    onClick={() => {
+                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
+                      if (idx > 0) selectEntry(filteredEntries[idx - 1]);
+                    }}
+                  >
+                    <FiChevronLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    title="Next string"
+                    onClick={() => {
+                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
+                      if (idx >= 0 && idx < filteredEntries.length - 1) selectEntry(filteredEntries[idx + 1]);
+                    }}
+                  >
+                    <FiChevronRight />
+                  </button>
+                </div>
+              </div>
+
               <div>
-                <div className="tr-list-key" style={{ marginBottom: 6 }}>
-                  {activeEntry.namespace}.json / {activeEntry.key}
+                <div className="tr-field-head">
+                  <span>English (Source)</span>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    style={{ padding: "3px 8px", fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                    onClick={() => setDraft(activeEntry.en)}
+                    disabled={!user}
+                  >
+                    <FiCopy /> Copy to draft
+                  </button>
                 </div>
                 <div className="tr-source-box">{activeEntry.en}</div>
               </div>
 
               {activeEntry.placeholders.length > 0 && (
                 <div>
-                  <div style={{ fontSize: "0.78rem", color: "#9ca3af", marginBottom: 6 }}>
-                    Required placeholders (click to insert):
+                  <div className="tr-field-head">
+                    <span>Required Placeholders (click to insert)</span>
                   </div>
                   <div className="tr-chips">
                     {activeEntry.placeholders.map((ph) => (
@@ -671,6 +711,10 @@ export default function Translate() {
               )}
 
               <div>
+                <div className="tr-field-head">
+                  <span>{localeName || locale} Translation</span>
+                  <span>{draft.length} chars</span>
+                </div>
                 <textarea
                   className="tr-textarea"
                   placeholder={user ? `Enter ${localeName || locale} translation...` : "Sign in with Discord above to submit a translation."}
