@@ -8,6 +8,40 @@ import "../css/translate.css";
 
 const API_BASE = (import.meta.env.VITE_ADMIN_API_URL || "http://localhost:3001").replace(/\/$/, "");
 const TOKEN_KEY = "amverge_translator_token";
+const RAW_GITHUB_BASE = "https://raw.githubusercontent.com/AMVerge-team/AMVerge/development/frontend/src/i18n/locales";
+
+const FALLBACK_LOCALES: Record<string, string> = {
+  "af-ZA": "Afrikaans", "ar-SA": "Arabic", "ca-ES": "Catalan", "cs-CZ": "Czech",
+  "da-DK": "Danish", "de-DE": "German", "el-GR": "Greek", "en-US": "English (US)",
+  "es-ES": "Spanish", "fi-FI": "Finnish", "fr-FR": "French", "he-IL": "Hebrew",
+  "hu-HU": "Hungarian", "it-IT": "Italian", "ja-JP": "Japanese", "ko-KR": "Korean",
+  "nl-NL": "Dutch", "no-NO": "Norwegian", "pl-PL": "Polish", "pt-BR": "Portuguese (Brazil)",
+  "pt-PT": "Portuguese (Portugal)", "ro-RO": "Romanian", "ru-RU": "Russian", "sr-SP": "Serbian",
+  "sv-SE": "Swedish", "tr-TR": "Turkish", "uk-UA": "Ukrainian", "vi-VN": "Vietnamese",
+  "zh-CN": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)",
+};
+
+const FALLBACK_NAMESPACES = [
+  "app", "common", "gettingStarted", "jobs", "library", "menu", "preview",
+  "release202", "scout", "settings", "settingsExport", "shell", "storage",
+];
+
+function flattenObj(obj: Record<string, unknown>, prefix = "", out: Record<string, string> = {}): Record<string, string> {
+  for (const [k, v] of Object.entries(obj || {})) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      flattenObj(v as Record<string, unknown>, key, out);
+    } else {
+      out[key] = v == null ? "" : String(v);
+    }
+  }
+  return out;
+}
+
+function getPlaceholders(text: string): string[] {
+  const matches = String(text || "").match(/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/g) || [];
+  return Array.from(new Set(matches.map((m) => m.replace(/\s+/g, "")))).sort();
+}
 
 interface TranslatorUser {
   discordId: string;
@@ -55,6 +89,7 @@ export default function Translate() {
   });
 
   const [authConfig, setAuthConfig] = useState<{ enabled: boolean; clientId: string }>({ enabled: false, clientId: "" });
+  const [authNotice, setAuthNotice] = useState("");
   const [user, setUser] = useState<TranslatorUser | null>(null);
   const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || "");
 
@@ -139,20 +174,66 @@ export default function Translate() {
       });
   }, [searchParams, setSearchParams, navigate]);
 
-  // Load locales overview
+  // Load locales overview (falls back to static list if Admin API is offline)
   useEffect(() => {
     if (locale) return;
     setLoadingLocales(true);
     fetch(`${API_BASE}/api/translations/locales`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.locales) setLocales(d.locales);
+        if (d?.locales) {
+          setLocales(d.locales);
+        } else {
+          setLocales(
+            Object.entries(FALLBACK_LOCALES).map(([code, name]) => ({
+              code, name, totalKeys: 1413, pendingCount: 0, approvedCount: 0, contributorCount: 0,
+            }))
+          );
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        setLocales(
+          Object.entries(FALLBACK_LOCALES).map(([code, name]) => ({
+            code, name, totalKeys: 1413, pendingCount: 0, approvedCount: 0, contributorCount: 0,
+          }))
+        );
+      })
       .finally(() => setLoadingLocales(false));
   }, [locale]);
 
-  // Load selected locale strings
+  // Load selected locale strings (falls back to direct GitHub raw JSONs if Admin API is offline)
+  const loadFromGitHubFallback = async (code: string) => {
+    const built: StringEntry[] = [];
+    await Promise.all(
+      FALLBACK_NAMESPACES.map(async (ns) => {
+        const [enRes, tgtRes] = await Promise.all([
+          fetch(`${RAW_GITHUB_BASE}/en/${ns}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+          fetch(`${RAW_GITHUB_BASE}/${code}/${ns}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        ]);
+        const enFlat = flattenObj(enRes);
+        const tgtFlat = flattenObj(tgtRes);
+        for (const [key, enVal] of Object.entries(enFlat)) {
+          built.push({
+            namespace: ns,
+            key,
+            en: enVal,
+            current: tgtFlat[key] || "",
+            placeholders: getPlaceholders(enVal),
+            suggestions: [],
+          });
+        }
+      })
+    );
+    built.sort((a, b) => (a.namespace === b.namespace ? a.key.localeCompare(b.key) : a.namespace.localeCompare(b.namespace)));
+    setLocaleName(FALLBACK_LOCALES[code] || code);
+    setNamespaces(FALLBACK_NAMESPACES);
+    setEntries(built);
+    if (built.length > 0) {
+      setSelectedId(`${built[0].namespace}::${built[0].key}`);
+      setDraft(built[0].current || "");
+    }
+  };
+
   const reloadLocale = (code: string) => {
     setLoadingEntries(true);
     fetch(`${API_BASE}/api/translations/locale/${encodeURIComponent(code)}`)
@@ -167,9 +248,11 @@ export default function Translate() {
             setSelectedId(`${first.namespace}::${first.key}`);
             setDraft(first.current || "");
           }
+          return;
         }
+        return loadFromGitHubFallback(code);
       })
-      .catch(() => {})
+      .catch(() => loadFromGitHubFallback(code))
       .finally(() => setLoadingEntries(false));
   };
 
@@ -181,7 +264,11 @@ export default function Translate() {
   }, [locale]);
 
   const startDiscordLogin = () => {
-    if (!authConfig.clientId) return;
+    if (!authConfig.enabled || !authConfig.clientId) {
+      setAuthNotice("Discord OAuth is unavailable (Admin backend offline or AMVERGE_DISCORD_CLIENT_ID not set).");
+      return;
+    }
+    setAuthNotice("");
     if (locale) sessionStorage.setItem("amverge_translate_return", locale);
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
@@ -190,6 +277,12 @@ export default function Translate() {
     const redirectUri = encodeURIComponent(`${window.location.origin}/translate`);
     const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(authConfig.clientId)}&redirect_uri=${redirectUri}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
     window.location.href = url;
+  };
+
+  const enterDevPreview = () => {
+    setAuthNotice("");
+    setUser({ discordId: "dev-preview", username: "Dev Preview", isAdmin: true });
+    setToken("dev-preview");
   };
 
   const logout = () => {
@@ -312,14 +405,16 @@ export default function Translate() {
           </button>
         </>
       ) : (
-        <button
-          type="button"
-          className="tr-discord-btn"
-          onClick={startDiscordLogin}
-          disabled={!authConfig.enabled}
-        >
-          <FaDiscord /> Sign in with Discord to Translate
-        </button>
+        <>
+          <button type="button" className="tr-discord-btn" onClick={startDiscordLogin}>
+            <FaDiscord /> Sign in with Discord
+          </button>
+          {import.meta.env.DEV && (
+            <button type="button" className="tr-btn-ghost" onClick={enterDevPreview}>
+              Preview UI (Dev)
+            </button>
+          )}
+        </>
       )}
     </div>
   );
@@ -327,16 +422,17 @@ export default function Translate() {
   // Overview: Language Grid
   if (!locale) {
     return (
-      <div className="tr-page fade-in-children">
-        <div className="tr-hero">
-          <div>
-            <h1>Translate AMVerge</h1>
-            <p>
-              Help localize AMVerge into your language. Sign in with Discord to submit
-              translations with live placeholder checks and maintainer review.
-            </p>
-          </div>
+      <div className="page page-translate fade-in-children">
+        <div className="section-head">
+          <h1 className="page-title">
+            Translate <span>AMV</span>erge
+          </h1>
+          <p className="page-lead">
+            Help localize AMVerge into your language. Sign in with Discord to submit
+            translations with live placeholder checks and maintainer review.
+          </p>
           {authControls}
+          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
         </div>
 
         {loadingLocales ? (
@@ -368,7 +464,7 @@ export default function Translate() {
 
   // Editor View
   return (
-    <div className="tr-page">
+    <div className="page page-translate">
       <div className="tr-editor-topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <Link to="/translate" className="tr-btn-ghost" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>

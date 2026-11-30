@@ -1,36 +1,23 @@
-.tr-page {
+.page-translate {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 112px 24px 72px;
   color: #f3f4f6;
-}
-
-.tr-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  margin-bottom: 28px;
-}
-
-.tr-hero h1 {
-  font-size: clamp(2rem, 4vw, 3rem);
-  margin: 0 0 8px;
-  line-height: 1.05;
-}
-
-.tr-hero p {
-  margin: 0;
-  color: #9ca3af;
-  max-width: 620px;
-  font-size: 0.95rem;
 }
 
 .tr-auth-bar {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-top: 18px;
+}
+
+.tr-auth-notice {
+  margin-top: 10px;
+  font-size: 0.84rem;
+  color: #fbbf24;
+  text-align: center;
 }
 
 .tr-discord-btn {
