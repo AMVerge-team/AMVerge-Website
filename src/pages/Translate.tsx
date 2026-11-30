@@ -119,11 +119,15 @@ export default function Translate() {
   const [nsFilter, setNsFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "missing" | "pending" | "translated">("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<{ text: string; model: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+
+  const PAGE_SIZE = 50;
 
   // Load Discord OAuth config & restore session
   useEffect(() => {
@@ -326,15 +330,27 @@ export default function Translate() {
     });
   }, [entries, nsFilter, statusFilter, search]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [nsFilter, statusFilter, search, locale]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedEntries = useMemo(
+    () => filteredEntries.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredEntries, safePage]
+  );
+
   const activeEntry = useMemo(
-    () => entries.find((e) => `${e.namespace}::${e.key}` === selectedId) || filteredEntries[0] || null,
-    [entries, filteredEntries, selectedId]
+    () => entries.find((e) => `${e.namespace}::${e.key}` === selectedId) || pagedEntries[0] || null,
+    [entries, pagedEntries, selectedId]
   );
 
   const selectEntry = (e: StringEntry) => {
     setSelectedId(`${e.namespace}::${e.key}`);
     const approved = e.suggestions.find((s) => s.status === "approved");
     setDraft(approved ? approved.value : e.current || "");
+    setAiSuggestion(null);
     setFeedback(null);
   };
 
@@ -359,8 +375,7 @@ export default function Translate() {
       if (!resp.ok) {
         setFeedback({ type: "error", text: data?.message || "AI suggestion failed." });
       } else if (data?.suggestion) {
-        setDraft(data.suggestion);
-        setFeedback({ type: "success", text: "AI draft loaded. Review and edit before submitting." });
+        setAiSuggestion({ text: data.suggestion, model: data.model || "Groq AI" });
       }
     } catch {
       setFeedback({ type: "error", text: "Network error while requesting AI suggestion." });
@@ -620,25 +635,50 @@ export default function Translate() {
         </div>
       ) : (
         <div className="tr-workspace">
-          <div className="tr-list">
-            {filteredEntries.slice(0, 300).map((e) => {
-              const id = `${e.namespace}::${e.key}`;
-              const st = getEntryStatus(e);
-              return (
+          <div className="tr-list-col">
+            <div className="tr-list">
+              {pagedEntries.map((e) => {
+                const id = `${e.namespace}::${e.key}`;
+                const st = getEntryStatus(e);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
+                    onClick={() => selectEntry(e)}
+                  >
+                    <div className="tr-list-key">
+                      <span className={`tr-status-dot ${st}`} />
+                      {e.namespace}.{e.key}
+                    </div>
+                    <div className="tr-list-en">{e.en}</div>
+                  </button>
+                );
+              })}
+            </div>
+            {totalPages > 1 && (
+              <div className="tr-pagination">
                 <button
-                  key={id}
                   type="button"
-                  className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
-                  onClick={() => selectEntry(e)}
+                  className="tr-btn-ghost"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  <div className="tr-list-key">
-                    <span className={`tr-status-dot ${st}`} />
-                    {e.namespace}.{e.key}
-                  </div>
-                  <div className="tr-list-en">{e.en}</div>
+                  <FiChevronLeft /> Prev
                 </button>
-              );
-            })}
+                <span>
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="tr-btn-ghost"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next <FiChevronRight />
+                </button>
+              </div>
+            )}
           </div>
 
           {activeEntry ? (
@@ -732,25 +772,58 @@ export default function Translate() {
                     </span>
                   )}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  className="tr-btn-accent"
+                  disabled={!user || !draft.trim() || submitting}
+                  onClick={handleSubmit}
+                >
+                  <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
+                </button>
+              </div>
+
+              <div className="tr-ai-panel">
+                <div className="tr-ai-panel-head">
+                  <span>TM &amp; AI Suggestions</span>
                   <button
                     type="button"
                     className="tr-btn-ghost"
                     disabled={!user || aiLoading}
                     onClick={handleAiSuggest}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+                    style={{ padding: "4px 10px", fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: 5 }}
                   >
-                    <FiZap /> {aiLoading ? "Thinking..." : "AI Suggest"}
-                  </button>
-                  <button
-                    type="button"
-                    className="tr-btn-accent"
-                    disabled={!user || !draft.trim() || submitting}
-                    onClick={handleSubmit}
-                  >
-                    <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
+                    <FiZap /> {aiLoading ? "Generating..." : "Generate AI Suggestion"}
                   </button>
                 </div>
+
+                {aiSuggestion ? (
+                  <div className="tr-ai-card">
+                    <div
+                      className="tr-ai-card-text"
+                      title="Click to use this suggestion"
+                      onClick={() => setDraft(aiSuggestion.text)}
+                    >
+                      {aiSuggestion.text}
+                    </div>
+                    <div className="tr-ai-card-foot">
+                      <span>Groq AI · {aiSuggestion.model}</span>
+                      <button
+                        type="button"
+                        className="tr-btn-ghost"
+                        style={{ padding: "3px 10px", fontSize: "0.76rem" }}
+                        onClick={() => setDraft(aiSuggestion.text)}
+                      >
+                        Use
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.82rem", color: "#6b7280" }}>
+                    {user
+                      ? "Click Generate AI Suggestion to get a context-aware draft powered by AMVerge Translation Memory."
+                      : "Sign in with Discord to generate AI translation suggestions."}
+                  </div>
+                )}
               </div>
 
               {activeEntry.suggestions.length > 0 && (
