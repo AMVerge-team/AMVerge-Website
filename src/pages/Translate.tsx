@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa";
-import { FiArrowLeft, FiCheck, FiDownload, FiLogOut, FiSend, FiX, FiZap } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiCheck, FiDownload, FiLogOut, FiSearch, FiSend, FiX, FiZap } from "react-icons/fi";
 import useSEO from "../hooks/useSEO";
 import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
@@ -20,6 +20,19 @@ const FALLBACK_LOCALES: Record<string, string> = {
   "sv-SE": "Swedish", "tr-TR": "Turkish", "uk-UA": "Ukrainian", "vi-VN": "Vietnamese",
   "zh-CN": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)",
 };
+
+const NATIVE_NAMES: Record<string, string> = {
+  "af-ZA": "Afrikaans", "ar-SA": "العربية", "ca-ES": "Català", "cs-CZ": "Čeština",
+  "da-DK": "Dansk", "de-DE": "Deutsch", "el-GR": "Ελληνικά", "en-US": "English (US)",
+  "es-ES": "Español", "fi-FI": "Suomi", "fr-FR": "Français", "he-IL": "עברית",
+  "hu-HU": "Magyar", "it-IT": "Italiano", "ja-JP": "日本語", "ko-KR": "한국어",
+  "nl-NL": "Nederlands", "no-NO": "Norsk", "pl-PL": "Polski", "pt-BR": "Português (BR)",
+  "pt-PT": "Português (PT)", "ro-RO": "Română", "ru-RU": "Русский", "sr-SP": "Српски",
+  "sv-SE": "Svenska", "tr-TR": "Türkçe", "uk-UA": "Українська", "vi-VN": "Tiếng Việt",
+  "zh-CN": "简体中文", "zh-TW": "繁體中文",
+};
+
+const ACTIVE_APP_LOCALES = new Set(["zh-CN", "fr-FR"]);
 
 const FALLBACK_NAMESPACES = [
   "app", "common", "gettingStarted", "jobs", "library", "menu", "preview",
@@ -95,6 +108,8 @@ export default function Translate() {
 
   const [locales, setLocales] = useState<LocaleSummary[]>([]);
   const [loadingLocales, setLoadingLocales] = useState(false);
+  const [langSearch, setLangSearch] = useState("");
+  const [langFilter, setLangFilter] = useState<"all" | "active" | "pending">("all");
 
   const [localeName, setLocaleName] = useState("");
   const [namespaces, setNamespaces] = useState<string[]>([]);
@@ -451,6 +466,21 @@ export default function Translate() {
     </div>
   );
 
+  const filteredLocales = useMemo(() => {
+    const q = langSearch.trim().toLowerCase();
+    return locales.filter((loc) => {
+      if (langFilter === "active" && !ACTIVE_APP_LOCALES.has(loc.code)) return false;
+      if (langFilter === "pending" && loc.pendingCount === 0) return false;
+      if (q) {
+        const native = (NATIVE_NAMES[loc.code] || "").toLowerCase();
+        if (!loc.name.toLowerCase().includes(q) && !loc.code.toLowerCase().includes(q) && !native.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [locales, langSearch, langFilter]);
+
   // Overview: Language Grid
   if (!locale) {
     return (
@@ -467,6 +497,29 @@ export default function Translate() {
           {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
         </div>
 
+        <div className="tr-lang-controls">
+          <div className="tr-lang-search">
+            <FiSearch />
+            <input
+              type="text"
+              placeholder="Search languages (e.g. Romanian, 日本語, fr-FR)..."
+              value={langSearch}
+              onChange={(e) => setLangSearch(e.target.value)}
+            />
+          </div>
+          <div className="tr-lang-pills">
+            <button type="button" className={`tr-pill ${langFilter === "all" ? "active" : ""}`} onClick={() => setLangFilter("all")}>
+              All ({locales.length})
+            </button>
+            <button type="button" className={`tr-pill ${langFilter === "active" ? "active" : ""}`} onClick={() => setLangFilter("active")}>
+              In App ({ACTIVE_APP_LOCALES.size})
+            </button>
+            <button type="button" className={`tr-pill ${langFilter === "pending" ? "active" : ""}`} onClick={() => setLangFilter("pending")}>
+              Has Pending
+            </button>
+          </div>
+        </div>
+
         {loadingLocales ? (
           <div className="tr-locale-grid">
             {Array.from({ length: 12 }).map((_, i) => (
@@ -475,19 +528,38 @@ export default function Translate() {
           </div>
         ) : (
           <div className="tr-locale-grid">
-            {locales.map((loc) => (
-              <Link key={loc.code} to={`/translate/${loc.code}`} className="tr-locale-card">
-                <div className="tr-locale-head">
-                  <span className="tr-locale-name">{loc.name}</span>
-                  <span className="tr-locale-code">{loc.code}</span>
-                </div>
-                <div className="tr-locale-meta">
-                  <span>{loc.totalKeys} strings</span>
-                  {loc.pendingCount > 0 && <span>{loc.pendingCount} pending</span>}
-                  {loc.approvedCount > 0 && <span>{loc.approvedCount} approved</span>}
-                </div>
-              </Link>
-            ))}
+            {filteredLocales.map((loc) => {
+              const isLive = ACTIVE_APP_LOCALES.has(loc.code);
+              const pct = isLive
+                ? 100
+                : loc.totalKeys > 0
+                  ? Math.min(100, Math.round((loc.approvedCount / loc.totalKeys) * 100))
+                  : 0;
+              return (
+                <Link key={loc.code} to={`/translate/${loc.code}`} className="tr-locale-card">
+                  <div className="tr-locale-head">
+                    <div className="tr-locale-titles">
+                      <span className="tr-locale-native">{NATIVE_NAMES[loc.code] || loc.name}</span>
+                      <span className="tr-locale-name">{loc.name}</span>
+                    </div>
+                    <div className="tr-locale-badges">
+                      {isLive && <span className="tr-badge-live">In App</span>}
+                      <span className="tr-locale-code">{loc.code}</span>
+                    </div>
+                  </div>
+                  <div className="tr-progress-track">
+                    <div className="tr-progress-fill" style={{ width: `${Math.max(pct, isLive ? 100 : 2)}%` }} />
+                  </div>
+                  <div className="tr-locale-meta">
+                    <div className="tr-meta-tags">
+                      <span>{loc.totalKeys} strings</span>
+                      {loc.pendingCount > 0 && <span className="tr-pending-tag">{loc.pendingCount} pending</span>}
+                    </div>
+                    <FiArrowRight className="tr-locale-arrow" />
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
