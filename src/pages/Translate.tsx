@@ -299,12 +299,6 @@ export default function Translate() {
     window.location.href = url;
   };
 
-  const enterDevPreview = () => {
-    setAuthNotice("");
-    setUser({ discordId: "dev-preview", username: "Dev Preview", isAdmin: true });
-    setToken("dev-preview");
-  };
-
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
     setToken("");
@@ -467,16 +461,9 @@ export default function Translate() {
           </button>
         </>
       ) : (
-        <>
-          <button type="button" className="tr-discord-btn" onClick={startDiscordLogin}>
-            <FaDiscord /> Sign in with Discord
-          </button>
-          {import.meta.env.DEV && (
-            <button type="button" className="tr-btn-ghost" onClick={enterDevPreview}>
-              Preview UI (Dev)
-            </button>
-          )}
-        </>
+        <button type="button" className="tr-discord-btn" onClick={startDiscordLogin}>
+          <FaDiscord /> Sign in with Discord
+        </button>
       )}
     </div>
   );
