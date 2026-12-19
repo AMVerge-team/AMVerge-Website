@@ -1412,7 +1412,6 @@ export default function Translate() {
                     >
                       <HiOutlineSparkles />
                       <span>{aiLoading ? "Generating..." : "Generate AI"}</span>
-                      <kbd className="tr-hint-kbd">{ALT_LABEL}G</kbd>
                     </button>
                     {feedback && (
                       <span className={feedback.type === "error" ? "tr-error" : "tr-success"}>
@@ -1429,9 +1428,29 @@ export default function Translate() {
                   >
                     <FiSend />
                     <span>{submitting ? "Submitting..." : "Submit Translation"}</span>
-                    <kbd className="tr-btn-kbd">{MOD_LABEL}↵</kbd>
                   </button>
                 </div>
+              </div>
+
+              <div className="tr-shortcut-bar" aria-label="Keyboard shortcuts">
+                <span><kbd>{MOD_LABEL}↵</kbd> Submit</span>
+                <span className="tr-shortcut-dot">·</span>
+                <span><kbd>{ALT_LABEL}G</kbd> AI draft</span>
+                {aiSuggestion && (
+                  <>
+                    <span className="tr-shortcut-dot">·</span>
+                    <span><kbd>{ALT_LABEL}A</kbd> Use AI</span>
+                  </>
+                )}
+                <span className="tr-shortcut-dot">·</span>
+                <span><kbd>{ALT_LABEL}↑↓</kbd> Navigate</span>
+                <button
+                  type="button"
+                  className="tr-shortcut-more"
+                  onClick={() => setShowShortcuts((v) => !v)}
+                >
+                  <kbd>?</kbd> All
+                </button>
               </div>
 
               {(aiLoading || aiSuggestion) && (
@@ -1461,7 +1480,6 @@ export default function Translate() {
                           onClick={() => setDraft(aiSuggestion.text)}
                         >
                           <span>Use</span>
-                          <kbd className="tr-hint-kbd">{ALT_LABEL}A</kbd>
                         </button>
                       </div>
                     </div>

@@ -1891,3 +1891,61 @@
     padding: 4px 8px;
   }
 }
+
+/* Linear / Raycast minimalist shortcut footer bar */
+.tr-shortcut-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 2px 0;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.36);
+  user-select: none;
+}
+
+.tr-shortcut-bar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tr-shortcut-bar kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 1px 5px;
+  line-height: 1.3;
+}
+
+.tr-shortcut-dot {
+  opacity: 0.35;
+}
+
+.tr-shortcut-more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.tr-shortcut-more:hover {
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .tr-shortcut-bar {
+    display: none;
+  }
+}
