@@ -102,15 +102,22 @@
 .tr-btn-accent {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   background: transparent;
   color: var(--accent, #22c55e);
-  border: 1px solid var(--accent, #22c55e);
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 70%, transparent);
   padding: 8px 16px;
   border-radius: 6px;
   font-weight: 700;
   font-size: 0.88rem;
   cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.tr-btn-accent:hover:not(:disabled) {
+  border-color: var(--accent, #22c55e);
+  background: color-mix(in srgb, var(--accent, #22c55e) 10%, transparent);
+  color: #fff;
 }
 
 .tr-btn-accent:disabled {
@@ -124,9 +131,10 @@
   font-weight: 700;
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgba(11, 15, 13, 0.16);
-  border: 1px solid rgba(11, 15, 13, 0.22);
-  color: #0b0f0d;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 45%, transparent);
+  color: inherit;
+  opacity: 0.85;
   margin-left: 2px;
 }
 
