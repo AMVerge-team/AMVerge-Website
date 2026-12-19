@@ -111,6 +111,20 @@ interface StringEntry {
   suggestions: Suggestion[];
 }
 
+interface TranslatorCredit {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  approvedCount: number;
+  locales: string[];
+}
+
+interface PersonalStats {
+  approvedCount: number;
+  pendingCount: number;
+  rank: number | null;
+}
+
 export default function Translate() {
   const { locale } = useParams<{ locale?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -130,6 +144,8 @@ export default function Translate() {
   const [loadingLocales, setLoadingLocales] = useState(false);
   const [langSearch, setLangSearch] = useState("");
   const [langFilter, setLangFilter] = useState<"all" | "active" | "pending">("all");
+  const [topTranslators, setTopTranslators] = useState<TranslatorCredit[]>([]);
+  const [personalStats, setPersonalStats] = useState<PersonalStats | null>(null);
 
   const [localeName, setLocaleName] = useState("");
   const [namespaces, setNamespaces] = useState<string[]>([]);
@@ -215,6 +231,58 @@ export default function Translate() {
         if (returnLocale) navigate(`/translate/${returnLocale}`, { replace: true });
       });
   }, [searchParams, setSearchParams, navigate]);
+
+  const loadPersonalStats = (authToken: string) => {
+    if (!authToken) {
+      setPersonalStats(null);
+      return;
+    }
+    fetch(`${API_BASE}/api/translations/me/stats`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        const src = d.stats || d;
+        const approvedCount = Number(src.approvedCount ?? src.approved ?? 0);
+        const pendingCount = Number(src.pendingCount ?? src.pending ?? 0);
+        const rawRank = src.rank;
+        const rank = typeof rawRank === "number" && Number.isFinite(rawRank) && rawRank > 0 ? rawRank : null;
+        setPersonalStats({ approvedCount, pendingCount, rank });
+      })
+      .catch(() => { });
+  };
+
+  useEffect(() => {
+    if (!user || !token) {
+      setPersonalStats(null);
+      return;
+    }
+    loadPersonalStats(token);
+  }, [user, token]);
+
+  useEffect(() => {
+    if (locale || !user) return;
+    fetch(`${API_BASE}/api/translations/credits`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d) ? d : Array.isArray(d?.translators) ? d.translators : Array.isArray(d?.credits) ? d.credits : [];
+        const normalized: TranslatorCredit[] = list
+          .map((item: Record<string, unknown>, idx: number) => ({
+            id: String(item.discordId ?? item.authorId ?? item.id ?? idx),
+            name: String(item.username ?? item.authorName ?? item.name ?? "Translator"),
+            avatarUrl: typeof (item.avatarUrl ?? item.authorAvatar ?? item.avatar) === "string"
+              ? String(item.avatarUrl ?? item.authorAvatar ?? item.avatar)
+              : undefined,
+            approvedCount: Number(item.approvedCount ?? item.approved ?? item.count ?? 0),
+            locales: Array.isArray(item.locales) ? item.locales.map((l) => String(l)) : [],
+          }))
+          .filter((t: TranslatorCredit) => t.approvedCount > 0)
+          .slice(0, 8);
+        setTopTranslators(normalized);
+      })
+      .catch(() => setTopTranslators([]));
+  }, [locale, user]);
 
   // Load locales overview (requires Discord login)
   useEffect(() => {
@@ -477,6 +545,7 @@ export default function Translate() {
           text: user?.isAdmin ? "Saved and approved." : "Submitted for maintainer review.",
         });
         reloadLocale(locale);
+        loadPersonalStats(token);
         if (autoAdvance && currentIdx >= 0 && currentIdx < filteredEntries.length - 1) {
           selectEntryAt(currentIdx + 1, true);
         }
@@ -608,6 +677,20 @@ export default function Translate() {
     URL.revokeObjectURL(url);
   };
 
+  const personalStatsPill = personalStats ? (
+    <div className="tr-stats-pill" title="Your translation stats">
+      <span><strong>{personalStats.approvedCount}</strong> approved</span>
+      <span className="tr-stats-sep">·</span>
+      <span><strong>{personalStats.pendingCount}</strong> pending</span>
+      {personalStats.rank != null && (
+        <>
+          <span className="tr-stats-sep">·</span>
+          <span>Rank <strong>#{personalStats.rank}</strong></span>
+        </>
+      )}
+    </div>
+  ) : null;
+
   const authControls = (
     <div className="tr-auth-bar">
       {user ? (
@@ -675,8 +758,32 @@ export default function Translate() {
             translations with live placeholder checks and maintainer review.
           </p>
           {authControls}
+          {personalStatsPill && <div className="tr-hero-stats">{personalStatsPill}</div>}
           {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
         </div>
+
+        {topTranslators.length > 0 && (
+          <div className="tr-credits-strip" aria-label="Top translators">
+            <span className="tr-credits-label">Top Translators</span>
+            <div className="tr-credits-list">
+              {topTranslators.map((tr, i) => (
+                <div key={tr.id} className="tr-credit-item">
+                  <span className="tr-credit-rank">#{i + 1}</span>
+                  {tr.avatarUrl && <img src={tr.avatarUrl} alt={tr.name} className="tr-credit-avatar" />}
+                  <span className="tr-credit-name">{tr.name}</span>
+                  <span className="tr-credit-count">{tr.approvedCount}</span>
+                  {tr.locales.length > 0 && (
+                    <span className="tr-credit-locales">
+                      {tr.locales.slice(0, 3).map((loc) => (
+                        <span key={loc} className="tr-credit-locale">{loc.split("-")[0]}</span>
+                      ))}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="tr-lang-controls">
           <div className="tr-lang-search">
@@ -759,7 +866,8 @@ export default function Translate() {
             {localeName || locale} <span className="tr-locale-code">({locale})</span>
           </h1>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {personalStatsPill}
           {user?.isAdmin && (
             <button type="button" className="tr-btn-ghost" onClick={handleExport} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <FiDownload /> Export JSON
