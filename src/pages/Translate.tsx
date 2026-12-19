@@ -7,6 +7,7 @@ import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
 
 import { getAdminApiBase } from "../utils/apiBase";
+import { getLocaleFlag } from "../utils/localeFlags";
 
 const API_BASE = getAdminApiBase();
 const TOKEN_KEY = "amverge_translator_token";
@@ -774,9 +775,15 @@ export default function Translate() {
                   <span className="tr-credit-count">{tr.approvedCount}</span>
                   {tr.locales.length > 0 && (
                     <span className="tr-credit-locales">
-                      {tr.locales.slice(0, 3).map((loc) => (
-                        <span key={loc} className="tr-credit-locale">{loc.split("-")[0]}</span>
-                      ))}
+                      {tr.locales.slice(0, 3).map((loc) => {
+                        const flag = getLocaleFlag(loc);
+                        return (
+                          <span key={loc} className="tr-credit-locale">
+                            {flag && <img src={flag} alt="" className="tr-flag tr-flag-xs" loading="lazy" />}
+                            {loc.split("-")[0]}
+                          </span>
+                        );
+                      })}
                     </span>
                   )}
                 </div>
@@ -823,12 +830,16 @@ export default function Translate() {
                 : loc.totalKeys > 0
                   ? Math.min(100, Math.round((loc.approvedCount / loc.totalKeys) * 100))
                   : 0;
+              const flag = getLocaleFlag(loc.code);
               return (
                 <Link key={loc.code} to={`/translate/${loc.code}`} className="tr-locale-card">
                   <div className="tr-locale-head">
-                    <div className="tr-locale-titles">
-                      <span className="tr-locale-native">{NATIVE_NAMES[loc.code] || loc.name}</span>
-                      <span className="tr-locale-name">{loc.name}</span>
+                    <div className="tr-locale-identity">
+                      {flag && <img src={flag} alt="" className="tr-flag tr-flag-card" loading="lazy" />}
+                      <div className="tr-locale-titles">
+                        <span className="tr-locale-native">{NATIVE_NAMES[loc.code] || loc.name}</span>
+                        <span className="tr-locale-name">{loc.name}</span>
+                      </div>
                     </div>
                     <div className="tr-locale-badges">
                       {isLive && <span className="tr-badge-live">In App</span>}
@@ -862,7 +873,10 @@ export default function Translate() {
           <Link to="/translate" className="tr-btn-ghost" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
             <FiArrowLeft /> Languages
           </Link>
-          <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
+          <h1 className="tr-editor-title">
+            {getLocaleFlag(locale) && (
+              <img src={getLocaleFlag(locale)!} alt="" className="tr-flag tr-flag-header" />
+            )}
             {localeName || locale} <span className="tr-locale-code">({locale})</span>
           </h1>
         </div>

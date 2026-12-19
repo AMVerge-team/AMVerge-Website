@@ -211,13 +211,56 @@
 }
 
 .tr-credit-locale {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: monospace;
   font-size: 0.66rem;
   text-transform: uppercase;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.07);
   color: #cbd5e1;
+}
+
+.tr-flag {
+  display: inline-block;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.tr-flag-xs {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.tr-flag-card {
+  width: 20px;
+  height: 14px;
+  margin-top: 3px;
+}
+
+.tr-flag-header {
+  width: 24px;
+  height: 17px;
+}
+
+.tr-locale-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tr-editor-title {
+  margin: 0;
+  font-size: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .tr-lang-search {
