@@ -255,9 +255,17 @@
 .tr-editor-title {
   margin: 0;
   font-size: 1.6rem;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+.tr-editor-title .tr-locale-code {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  padding: 5px 8px;
 }
 
 .tr-lang-search {
