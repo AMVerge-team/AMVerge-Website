@@ -190,34 +190,31 @@
 
 /* Overview Header */
 .tr-ov-header {
-  border-radius: 12px;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  padding: 18px 20px;
-  margin-bottom: 14px;
+  padding: 0 0 clamp(20px, 3vw, 28px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 20px;
 }
 
 .tr-ov-header-top {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
 .tr-ov-title-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
+  text-align: left;
 }
 
 .tr-ov-title {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-size: clamp(40px, 5vw, 56px);
+  line-height: 1.05;
   color: #f9fafb;
 }
 
@@ -227,9 +224,10 @@
 
 .tr-ov-sub {
   margin: 0;
-  font-size: 0.86rem;
-  color: #9ca3af;
-  line-height: 1.45;
+  font-size: 16px;
+  color: #999;
+  font-family: var(--body-font);
+  line-height: 1.6;
 }
 
 .tr-ov-user-group {

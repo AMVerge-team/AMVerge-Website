@@ -903,11 +903,11 @@ export default function Translate() {
         <header className="tr-ov-header">
           <div className="tr-ov-header-top">
             <div className="tr-ov-title-group">
-              <h1 className="tr-ov-title">
+              <h1 className="page-title tr-ov-title">
                 Translate <span>AMV</span>erge
               </h1>
               <p className="tr-ov-sub">
-                Pick a language to start translating with live placeholder checks and maintainer review.
+                Help localize AMVerge for the community. Pick a language below to start translating.
               </p>
             </div>
             <div className="tr-ov-user-group">
