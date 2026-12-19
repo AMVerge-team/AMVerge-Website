@@ -156,6 +156,8 @@ interface Suggestion {
   authorName: string;
   authorAvatar?: string;
   updatedAt: string;
+  votesCount?: number;
+  userVoted?: boolean;
 }
 
 interface StringEntry {
@@ -216,6 +218,7 @@ export default function Translate() {
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [votingIds, setVotingIds] = useState<Set<number>>(() => new Set());
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState<{ text: string; provider: string; model: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
@@ -768,6 +771,56 @@ export default function Translate() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
+
+  const handleVote = async (sug: Suggestion) => {
+    if (!token || !user || votingIds.has(sug.id)) return;
+    const prevVoted = Boolean(sug.userVoted);
+    const prevCount = Number(sug.votesCount ?? 0);
+    const nextVoted = !prevVoted;
+    const nextCount = Math.max(0, prevCount + (nextVoted ? 1 : -1));
+
+    const applyVoteState = (voted: boolean, count: number) => {
+      setEntries((prev) =>
+        prev.map((entry) => {
+          if (!entry.suggestions.some((s) => s.id === sug.id)) return entry;
+          return {
+            ...entry,
+            suggestions: entry.suggestions.map((s) =>
+              s.id === sug.id ? { ...s, userVoted: voted, votesCount: count } : s
+            ),
+          };
+        })
+      );
+    };
+
+    setVotingIds((prev) => new Set(prev).add(sug.id));
+    applyVoteState(nextVoted, nextCount);
+
+    try {
+      const resp = await fetch(`${API_BASE}/api/translations/${sug.id}/vote`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!resp.ok) {
+        applyVoteState(prevVoted, prevCount);
+        return;
+      }
+      const data = await resp.json().catch(() => null);
+      if (data && typeof data === "object") {
+        const serverVoted = typeof data.userVoted === "boolean" ? data.userVoted : nextVoted;
+        const serverCount = typeof data.votesCount === "number" ? data.votesCount : nextCount;
+        applyVoteState(serverVoted, serverCount);
+      }
+    } catch {
+      applyVoteState(prevVoted, prevCount);
+    } finally {
+      setVotingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(sug.id);
+        return next;
+      });
+    }
+  };
 
   const handleReview = async (id: number, status: "approved" | "rejected") => {
     if (!token || !locale) return;
@@ -1522,26 +1575,45 @@ export default function Translate() {
                   <div className="tr-suggestions-head">
                     Existing Suggestions ({activeEntry.suggestions.length})
                   </div>
-                  {activeEntry.suggestions.map((sug) => (
-                    <div key={sug.id} className="tr-sug-card">
-                      <div className="tr-sug-value">{sug.value}</div>
-                      <div className="tr-sug-meta">
-                        <span>
-                          {sug.authorName} · <strong className={`tr-sug-status ${sug.status}`}>{sug.status}</strong>
-                        </span>
-                        {user?.isAdmin && sug.status === "pending" && (
-                          <div className="tr-sug-actions">
-                            <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "approved")} title="Approve">
-                              <FiCheck /> Approve
-                            </button>
-                            <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "rejected")} title="Reject">
-                              <FiX /> Reject
-                            </button>
+                  {[...activeEntry.suggestions]
+                    .sort((a, b) => Number(b.votesCount ?? 0) - Number(a.votesCount ?? 0))
+                    .map((sug) => {
+                      const votesCount = Number(sug.votesCount ?? 0);
+                      const userVoted = Boolean(sug.userVoted);
+                      return (
+                        <div key={sug.id} className="tr-sug-card">
+                          <div className="tr-sug-value">{sug.value}</div>
+                          <div className="tr-sug-meta">
+                            <span>
+                              {sug.authorName} · <strong className={`tr-sug-status ${sug.status}`}>{sug.status}</strong>
+                            </span>
+                            <div className="tr-sug-actions">
+                              <button
+                                type="button"
+                                className={`tr-vote-btn ${userVoted ? "active" : ""}`}
+                                onClick={() => handleVote(sug)}
+                                disabled={!user || votingIds.has(sug.id)}
+                                aria-pressed={userVoted}
+                                title={userVoted ? "Remove upvote" : "Upvote suggestion"}
+                              >
+                                <span className="tr-vote-arrow" aria-hidden="true">▲</span>
+                                <span>{votesCount}</span>
+                              </button>
+                              {user?.isAdmin && sug.status === "pending" && (
+                                <>
+                                  <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "approved")} title="Approve">
+                                    <FiCheck /> Approve
+                                  </button>
+                                  <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "rejected")} title="Reject">
+                                    <FiX /> Reject
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                        </div>
+                      );
+                    })}
                 </div>
               )}
             </section>

@@ -1745,6 +1745,55 @@
   gap: 6px;
 }
 
+.tr-vote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.tr-vote-btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+}
+
+.tr-vote-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.tr-vote-btn.active {
+  border-color: var(--accent, #22c55e);
+  color: var(--accent, #22c55e);
+  background: transparent;
+}
+
+.tr-vote-btn.active:hover:not(:disabled) {
+  border-color: var(--accent, #22c55e);
+  background: color-mix(in srgb, var(--accent, #22c55e) 8%, transparent);
+  color: var(--accent, #22c55e);
+}
+
+.tr-vote-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tr-vote-arrow {
+  font-size: 0.62rem;
+  line-height: 1;
+}
+
 /* Mobile Responsive (<= 900px) */
 @media (max-width: 900px) {
   .tr-ed-header-inner {
