@@ -11,6 +11,7 @@ import { getLocaleFlag } from "../utils/localeFlags";
 
 const API_BASE = getAdminApiBase();
 const TOKEN_KEY = "amverge_translator_token";
+const LAST_LOCALE_KEY = "amverge_last_translate_locale";
 const RAW_GITHUB_BASE = "https://raw.githubusercontent.com/AMVerge-team/AMVerge/development/frontend/src/i18n/locales";
 
 const FALLBACK_LOCALES: Record<string, string> = {
@@ -147,6 +148,7 @@ export default function Translate() {
   const [langFilter, setLangFilter] = useState<"all" | "active" | "pending">("all");
   const [topTranslators, setTopTranslators] = useState<TranslatorCredit[]>([]);
   const [personalStats, setPersonalStats] = useState<PersonalStats | null>(null);
+  const [lastLocale, setLastLocale] = useState<string>(() => localStorage.getItem(LAST_LOCALE_KEY) || "");
 
   const [localeName, setLocaleName] = useState("");
   const [namespaces, setNamespaces] = useState<string[]>([]);
@@ -372,6 +374,12 @@ export default function Translate() {
       .catch(() => loadFromGitHubFallback(code))
       .finally(() => setLoadingEntries(false));
   };
+
+  useEffect(() => {
+    if (!locale) return;
+    localStorage.setItem(LAST_LOCALE_KEY, locale);
+    setLastLocale(locale);
+  }, [locale]);
 
   useEffect(() => {
     if (!locale || !user || !token) return;
@@ -728,6 +736,18 @@ export default function Translate() {
     });
   }, [locales, langSearch, langFilter]);
 
+  const continueLocale = useMemo(() => {
+    if (!lastLocale) return null;
+    const match = locales.find((l) => l.code === lastLocale);
+    const fallbackName = FALLBACK_LOCALES[lastLocale];
+    if (!match && !fallbackName) return null;
+    return {
+      code: lastLocale,
+      label: NATIVE_NAMES[lastLocale] || match?.name || fallbackName || lastLocale,
+      flag: getLocaleFlag(lastLocale),
+    };
+  }, [lastLocale, locales]);
+
   // Require Discord login to access translation pages
   if (!user) {
     return (
@@ -755,11 +775,22 @@ export default function Translate() {
             Translate <span>AMV</span>erge
           </h1>
           <p className="page-lead">
-            Help localize AMVerge into your language. Sign in with Discord to submit
-            translations with live placeholder checks and maintainer review.
+            Pick a language below to start translating, with live placeholder checks and maintainer review.
           </p>
           {authControls}
           {personalStatsPill && <div className="tr-hero-stats">{personalStatsPill}</div>}
+          {continueLocale && (
+            <div className="tr-hero-continue">
+              <Link to={`/translate/${continueLocale.code}`} className="tr-continue-btn">
+                <span>Continue translating</span>
+                {continueLocale.flag && (
+                  <img src={continueLocale.flag} alt="" className="tr-flag tr-flag-xs" />
+                )}
+                <strong>{continueLocale.label}</strong>
+                <FiArrowRight />
+              </Link>
+            </div>
+          )}
           {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
         </div>
 
@@ -847,10 +878,11 @@ export default function Translate() {
                     </div>
                   </div>
                   <div className="tr-progress-track">
-                    <div className="tr-progress-fill" style={{ width: `${Math.max(pct, isLive ? 100 : 2)}%` }} />
+                    <div className="tr-progress-fill" style={{ width: `${pct}%` }} />
                   </div>
                   <div className="tr-locale-meta">
                     <div className="tr-meta-tags">
+                      <span className={`tr-locale-pct ${pct === 100 ? "is-complete" : ""}`}>{pct}%</span>
                       <span>{loc.totalKeys} strings</span>
                       {loc.pendingCount > 0 && <span className="tr-pending-tag">{loc.pendingCount} pending</span>}
                     </div>
