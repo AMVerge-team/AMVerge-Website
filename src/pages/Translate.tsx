@@ -834,12 +834,12 @@ export default function Translate() {
               return (
                 <Link key={loc.code} to={`/translate/${loc.code}`} className="tr-locale-card">
                   <div className="tr-locale-head">
-                    <div className="tr-locale-identity">
-                      {flag && <img src={flag} alt="" className="tr-flag tr-flag-card" loading="lazy" />}
-                      <div className="tr-locale-titles">
-                        <span className="tr-locale-native">{NATIVE_NAMES[loc.code] || loc.name}</span>
-                        <span className="tr-locale-name">{loc.name}</span>
-                      </div>
+                    <div className="tr-locale-titles">
+                      <span className="tr-locale-native">
+                        {flag && <img src={flag} alt="" className="tr-flag tr-flag-card" loading="lazy" />}
+                        {NATIVE_NAMES[loc.code] || loc.name}
+                      </span>
+                      <span className="tr-locale-name">{loc.name}</span>
                     </div>
                     <div className="tr-locale-badges">
                       {isLive && <span className="tr-badge-live">In App</span>}

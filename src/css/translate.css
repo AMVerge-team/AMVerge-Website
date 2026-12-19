@@ -237,8 +237,8 @@
 }
 
 .tr-flag-card {
-  width: 24px;
-  height: 16px;
+  width: 21px;
+  height: 14px;
 }
 
 .tr-flag-header {
@@ -246,12 +246,10 @@
   height: 19px;
 }
 
-.tr-locale-identity {
-  display: flex;
+.tr-locale-native {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
-  text-align: left;
+  gap: 8px;
 }
 
 .tr-editor-title {
