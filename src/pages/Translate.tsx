@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa";
 import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiDownload, FiLogOut, FiSearch, FiSend, FiX, FiZap } from "react-icons/fi";
@@ -35,6 +35,10 @@ const NATIVE_NAMES: Record<string, string> = {
 };
 
 const ACTIVE_APP_LOCALES = new Set(["zh-CN", "fr-FR"]);
+
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const MOD_LABEL = IS_MAC ? "⌘" : "Ctrl";
+const ALT_LABEL = IS_MAC ? "⌥" : "Alt";
 
 const FALLBACK_NAMESPACES = [
   "app", "common", "gettingStarted", "jobs", "library", "menu", "preview",
@@ -142,6 +146,8 @@ export default function Translate() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState<{ text: string; provider: string; model: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const PAGE_SIZE = 50;
 
@@ -399,6 +405,19 @@ export default function Translate() {
     setFeedback(null);
   };
 
+  const selectEntryAt = (idx: number, focusTextarea = false) => {
+    if (idx < 0 || idx >= filteredEntries.length) return;
+    const target = filteredEntries[idx];
+    const targetPage = Math.floor(idx / PAGE_SIZE) + 1;
+    if (targetPage !== safePage) setPage(targetPage);
+    selectEntry(target);
+    if (focusTextarea) {
+      requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    }
+  };
+
   const handleAiSuggest = async () => {
     if (!activeEntry || !locale || !token) return;
     setAiLoading(true);
@@ -429,10 +448,12 @@ export default function Translate() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (autoAdvance = false) => {
     if (!activeEntry || !locale || !token || hasPlaceholderError) return;
     setSubmitting(true);
     setFeedback(null);
+    const currentId = `${activeEntry.namespace}::${activeEntry.key}`;
+    const currentIdx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === currentId);
     try {
       const resp = await fetch(`${API_BASE}/api/translations/suggest`, {
         method: "POST",
@@ -456,6 +477,9 @@ export default function Translate() {
           text: user?.isAdmin ? "Saved and approved." : "Submitted for maintainer review.",
         });
         reloadLocale(locale);
+        if (autoAdvance && currentIdx >= 0 && currentIdx < filteredEntries.length - 1) {
+          selectEntryAt(currentIdx + 1, true);
+        }
       }
     } catch {
       setFeedback({ type: "error", text: "Network error while submitting." });
@@ -463,6 +487,92 @@ export default function Translate() {
       setSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (!locale || !user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+
+      if (e.key === "Escape" && showShortcuts) {
+        e.preventDefault();
+        setShowShortcuts(false);
+        return;
+      }
+
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+      if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === "?") {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === "Enter") {
+        e.preventDefault();
+        if (activeEntry && draft.trim() && !submitting && !hasPlaceholderError) {
+          handleSubmit(true);
+        }
+        return;
+      }
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const activeId = activeEntry ? `${activeEntry.namespace}::${activeEntry.key}` : "";
+        const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === activeId);
+
+        if (e.shiftKey && e.key === "ArrowDown") {
+          e.preventDefault();
+          if (filteredEntries.length === 0) return;
+          for (let offset = 1; offset <= filteredEntries.length; offset++) {
+            const candidateIdx = (Math.max(idx, -1) + offset) % filteredEntries.length;
+            if (getEntryStatus(filteredEntries[candidateIdx]) === "missing") {
+              selectEntryAt(candidateIdx, true);
+              break;
+            }
+          }
+          return;
+        }
+
+        if (!e.shiftKey && e.key === "ArrowDown") {
+          e.preventDefault();
+          if (idx >= 0 && idx < filteredEntries.length - 1) selectEntryAt(idx + 1, true);
+          return;
+        }
+
+        if (!e.shiftKey && e.key === "ArrowUp") {
+          e.preventDefault();
+          if (idx > 0) selectEntryAt(idx - 1, true);
+          return;
+        }
+
+        if (!e.shiftKey && (e.code === "KeyG" || e.key.toLowerCase() === "g")) {
+          e.preventDefault();
+          if (!aiLoading) handleAiSuggest();
+          return;
+        }
+
+        if (!e.shiftKey && (e.code === "KeyA" || e.key.toLowerCase() === "a")) {
+          e.preventDefault();
+          if (aiSuggestion) {
+            setDraft(aiSuggestion.text);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+          }
+          return;
+        }
+
+        if (!e.shiftKey && (e.code === "KeyC" || e.key.toLowerCase() === "c")) {
+          e.preventDefault();
+          if (activeEntry) {
+            setDraft(activeEntry.en);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+          }
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const handleReview = async (id: number, status: "approved" | "rejected") => {
     if (!token || !locale) return;
@@ -682,6 +792,57 @@ export default function Translate() {
         <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>
           {filteredEntries.length} / {entries.length} strings
         </span>
+        <div className="tr-shortcuts-wrap">
+          <button
+            type="button"
+            className={`tr-btn-ghost tr-shortcuts-btn ${showShortcuts ? "active" : ""}`}
+            title="Keyboard shortcuts (?)"
+            aria-expanded={showShortcuts}
+            onClick={() => setShowShortcuts((v) => !v)}
+          >
+            ?
+          </button>
+          {showShortcuts && (
+            <div className="tr-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts">
+              <div className="tr-shortcuts-head">
+                <span>Keyboard Shortcuts</span>
+                <button type="button" className="tr-shortcuts-close" onClick={() => setShowShortcuts(false)} aria-label="Close">
+                  <FiX />
+                </button>
+              </div>
+              <div className="tr-shortcuts-list">
+                <div className="tr-shortcut-row">
+                  <span>Submit &amp; next</span>
+                  <kbd>{MOD_LABEL} + Enter</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Next / previous string</span>
+                  <kbd>{ALT_LABEL} + ↓ / ↑</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Next untranslated</span>
+                  <kbd>{ALT_LABEL} + Shift + ↓</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Generate AI suggestion</span>
+                  <kbd>{ALT_LABEL} + G</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Apply AI suggestion</span>
+                  <kbd>{ALT_LABEL} + A</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Copy English source</span>
+                  <kbd>{ALT_LABEL} + C</kbd>
+                </div>
+                <div className="tr-shortcut-row">
+                  <span>Toggle this menu</span>
+                  <kbd>?</kbd>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {loadingEntries ? (
@@ -816,6 +977,7 @@ export default function Translate() {
                   <span>{draft.length} chars</span>
                 </div>
                 <textarea
+                  ref={textareaRef}
                   className="tr-textarea"
                   placeholder={user ? `Enter ${localeName || locale} translation...` : "Sign in with Discord above to submit a translation."}
                   value={draft}
@@ -856,7 +1018,7 @@ export default function Translate() {
                   type="button"
                   className="tr-btn-accent"
                   disabled={!user || !draft.trim() || submitting || hasPlaceholderError}
-                  onClick={handleSubmit}
+                  onClick={() => handleSubmit(false)}
                 >
                   <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
                 </button>

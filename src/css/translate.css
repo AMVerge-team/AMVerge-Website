@@ -311,6 +311,95 @@
   margin-bottom: 16px;
 }
 
+.tr-shortcuts-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.tr-shortcuts-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.tr-shortcuts-btn.active {
+  border-color: var(--accent, #22c55e);
+  color: #fff;
+}
+
+.tr-shortcuts-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 280px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #111615;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  text-align: left;
+}
+
+.tr-shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #d1d5db;
+}
+
+.tr-shortcuts-close {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tr-shortcuts-close:hover {
+  color: #fff;
+}
+
+.tr-shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tr-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #d1d5db;
+}
+
+.tr-shortcut-row kbd {
+  font-family: monospace;
+  font-size: 0.73rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f9fafb;
+  white-space: nowrap;
+}
+
 .tr-input,
 .tr-select {
   background: rgba(255, 255, 255, 0.05);
