@@ -36,9 +36,13 @@
 }
 
 .tr-discord-btn:hover {
-  border-color: #5865f2;
+  border-color: rgba(88, 101, 242, 0.85);
+  background: rgba(88, 101, 242, 0.08);
   color: #fff;
-  transform: translateY(-1px);
+}
+
+.tr-discord-btn:active {
+  transform: scale(0.98);
 }
 
 .tr-user-pill {
@@ -81,8 +85,18 @@
 }
 
 .tr-btn-ghost:hover {
-  border-color: var(--accent, #22c55e);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
   color: #fff;
+}
+
+.tr-btn-ghost:active,
+.tr-btn-accent:active,
+.tr-pill:active,
+.tr-seg-btn:active,
+.tr-back-pill:active,
+.tr-continue-btn:active {
+  transform: scale(0.98);
 }
 
 .tr-btn-accent {
@@ -269,9 +283,9 @@
 }
 
 .tr-continue-btn:hover {
-  border-color: var(--accent, #22c55e);
-  color: var(--accent, #22c55e);
-  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
 }
 
 .tr-continue-btn strong {
@@ -497,7 +511,8 @@
 
 .tr-pill:hover {
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .tr-pill.active {
@@ -526,8 +541,8 @@
 }
 
 .tr-locale-card:hover {
-  border-color: var(--accent, #22c55e);
-  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .tr-locale-head {
@@ -689,8 +704,8 @@
 }
 
 .tr-back-pill:hover {
-  border-color: var(--accent, #22c55e);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.04);
   color: #fff;
 }
 
@@ -872,7 +887,8 @@
 }
 
 .tr-seg-btn:hover {
-  color: #f3f4f6;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .tr-seg-btn.active {
