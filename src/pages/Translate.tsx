@@ -1,0 +1,877 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { FaDiscord } from "react-icons/fa";
+import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiDownload, FiLogOut, FiSearch, FiSend, FiX, FiZap } from "react-icons/fi";
+import useSEO from "../hooks/useSEO";
+import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
+import "../css/translate.css";
+
+const API_BASE = (import.meta.env.VITE_ADMIN_API_URL || "http://localhost:3001").replace(/\/$/, "");
+const TOKEN_KEY = "amverge_translator_token";
+const RAW_GITHUB_BASE = "https://raw.githubusercontent.com/AMVerge-team/AMVerge/development/frontend/src/i18n/locales";
+
+const FALLBACK_LOCALES: Record<string, string> = {
+  "af-ZA": "Afrikaans", "ar-SA": "Arabic", "ca-ES": "Catalan", "cs-CZ": "Czech",
+  "da-DK": "Danish", "de-DE": "German", "el-GR": "Greek", "en-US": "English (US)",
+  "es-ES": "Spanish", "fi-FI": "Finnish", "fr-FR": "French", "he-IL": "Hebrew",
+  "hu-HU": "Hungarian", "it-IT": "Italian", "ja-JP": "Japanese", "ko-KR": "Korean",
+  "nl-NL": "Dutch", "no-NO": "Norwegian", "pl-PL": "Polish", "pt-BR": "Portuguese (Brazil)",
+  "pt-PT": "Portuguese (Portugal)", "ro-RO": "Romanian", "ru-RU": "Russian", "sr-SP": "Serbian",
+  "sv-SE": "Swedish", "tr-TR": "Turkish", "uk-UA": "Ukrainian", "vi-VN": "Vietnamese",
+  "zh-CN": "Chinese (Simplified)", "zh-TW": "Chinese (Traditional)",
+};
+
+const NATIVE_NAMES: Record<string, string> = {
+  "af-ZA": "Afrikaans", "ar-SA": "العربية", "ca-ES": "Català", "cs-CZ": "Čeština",
+  "da-DK": "Dansk", "de-DE": "Deutsch", "el-GR": "Ελληνικά", "en-US": "English (US)",
+  "es-ES": "Español", "fi-FI": "Suomi", "fr-FR": "Français", "he-IL": "עברית",
+  "hu-HU": "Magyar", "it-IT": "Italiano", "ja-JP": "日本語", "ko-KR": "한국어",
+  "nl-NL": "Nederlands", "no-NO": "Norsk", "pl-PL": "Polski", "pt-BR": "Português (BR)",
+  "pt-PT": "Português (PT)", "ro-RO": "Română", "ru-RU": "Русский", "sr-SP": "Српски",
+  "sv-SE": "Svenska", "tr-TR": "Türkçe", "uk-UA": "Українська", "vi-VN": "Tiếng Việt",
+  "zh-CN": "简体中文", "zh-TW": "繁體中文",
+};
+
+const ACTIVE_APP_LOCALES = new Set(["zh-CN", "fr-FR"]);
+
+const FALLBACK_NAMESPACES = [
+  "app", "common", "gettingStarted", "jobs", "library", "menu", "preview",
+  "release202", "scout", "settings", "settingsExport", "shell", "storage",
+];
+
+function flattenObj(obj: Record<string, unknown>, prefix = "", out: Record<string, string> = {}): Record<string, string> {
+  for (const [k, v] of Object.entries(obj || {})) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      flattenObj(v as Record<string, unknown>, key, out);
+    } else {
+      out[key] = v == null ? "" : String(v);
+    }
+  }
+  return out;
+}
+
+function getPlaceholders(text: string): string[] {
+  const matches = String(text || "").match(/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/g) || [];
+  return Array.from(new Set(matches.map((m) => m.replace(/\s+/g, "")))).sort();
+}
+
+interface TranslatorUser {
+  discordId: string;
+  username: string;
+  avatarUrl?: string;
+  isAdmin?: boolean;
+}
+
+interface LocaleSummary {
+  code: string;
+  name: string;
+  totalKeys: number;
+  pendingCount: number;
+  approvedCount: number;
+  contributorCount: number;
+}
+
+interface Suggestion {
+  id: number;
+  value: string;
+  status: "pending" | "approved" | "rejected";
+  authorId: string;
+  authorName: string;
+  authorAvatar?: string;
+  updatedAt: string;
+}
+
+interface StringEntry {
+  namespace: string;
+  key: string;
+  en: string;
+  current: string;
+  placeholders: string[];
+  suggestions: Suggestion[];
+}
+
+export default function Translate() {
+  const { locale } = useParams<{ locale?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  useSEO({
+    title: locale ? `Translate AMVerge (${locale})` : "Translate AMVerge",
+    description: "Help translate AMVerge into your language with Discord login and live placeholder validation.",
+  });
+
+  const [authConfig, setAuthConfig] = useState<{ enabled: boolean; clientId: string }>({ enabled: false, clientId: "" });
+  const [authNotice, setAuthNotice] = useState("");
+  const [user, setUser] = useState<TranslatorUser | null>(null);
+  const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || "");
+
+  const [locales, setLocales] = useState<LocaleSummary[]>([]);
+  const [loadingLocales, setLoadingLocales] = useState(false);
+  const [langSearch, setLangSearch] = useState("");
+  const [langFilter, setLangFilter] = useState<"all" | "active" | "pending">("all");
+
+  const [localeName, setLocaleName] = useState("");
+  const [namespaces, setNamespaces] = useState<string[]>([]);
+  const [entries, setEntries] = useState<StringEntry[]>([]);
+  const [loadingEntries, setLoadingEntries] = useState(false);
+
+  const [nsFilter, setNsFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "missing" | "pending" | "translated">("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState("");
+  const [draft, setDraft] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<{ text: string; provider: string; model: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+
+  const PAGE_SIZE = 50;
+
+  // Load Discord OAuth config & restore session
+  useEffect(() => {
+    fetch(`${API_BASE}/api/translations/auth/config`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setAuthConfig(d))
+      .catch(() => { });
+  }, []);
+
+  useEffect(() => {
+    if (!token) {
+      setUser(null);
+      return;
+    }
+    fetch(`${API_BASE}/api/translations/auth/session`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user) setUser(d.user);
+        else {
+          localStorage.removeItem(TOKEN_KEY);
+          setToken("");
+          setUser(null);
+        }
+      })
+      .catch(() => { });
+  }, [token]);
+
+  // Handle Discord OAuth callback (?code=...&state=...)
+  useEffect(() => {
+    const code = searchParams.get("code");
+    if (!code) return;
+    const state = searchParams.get("state") || "";
+    const expectedState = sessionStorage.getItem("amverge_oauth_state") || "";
+    sessionStorage.removeItem("amverge_oauth_state");
+
+    if (!state || !expectedState || state !== expectedState) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
+
+    const redirectUri = `${window.location.origin}/translate`;
+    const returnLocale = sessionStorage.getItem("amverge_translate_return") || "";
+    sessionStorage.removeItem("amverge_translate_return");
+
+    fetch(`${API_BASE}/api/translations/auth/discord`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, redirectUri }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.token && d?.user) {
+          localStorage.setItem(TOKEN_KEY, d.token);
+          setToken(d.token);
+          setUser(d.user);
+        }
+      })
+      .catch(() => { })
+      .finally(() => {
+        setSearchParams({}, { replace: true });
+        if (returnLocale) navigate(`/translate/${returnLocale}`, { replace: true });
+      });
+  }, [searchParams, setSearchParams, navigate]);
+
+  // Load locales overview (requires Discord login)
+  useEffect(() => {
+    if (locale || !user || !token) return;
+    setLoadingLocales(true);
+    fetch(`${API_BASE}/api/translations/locales`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.locales) {
+          setLocales(d.locales);
+        } else {
+          setLocales(
+            Object.entries(FALLBACK_LOCALES).map(([code, name]) => ({
+              code, name, totalKeys: 1413, pendingCount: 0, approvedCount: 0, contributorCount: 0,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        setLocales(
+          Object.entries(FALLBACK_LOCALES).map(([code, name]) => ({
+            code, name, totalKeys: 1413, pendingCount: 0, approvedCount: 0, contributorCount: 0,
+          }))
+        );
+      })
+      .finally(() => setLoadingLocales(false));
+  }, [locale, user, token]);
+
+  // Load selected locale strings (falls back to direct GitHub raw JSONs if Admin API is offline)
+  const loadFromGitHubFallback = async (code: string) => {
+    if (!Object.prototype.hasOwnProperty.call(FALLBACK_LOCALES, code)) return;
+    const built: StringEntry[] = [];
+    await Promise.all(
+      FALLBACK_NAMESPACES.map(async (ns) => {
+        const [enRes, tgtRes] = await Promise.all([
+          fetch(`${RAW_GITHUB_BASE}/en/${ns}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+          fetch(`${RAW_GITHUB_BASE}/${code}/${ns}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        ]);
+        const enFlat = flattenObj(enRes);
+        const tgtFlat = flattenObj(tgtRes);
+        for (const [key, enVal] of Object.entries(enFlat)) {
+          built.push({
+            namespace: ns,
+            key,
+            en: enVal,
+            current: tgtFlat[key] || "",
+            placeholders: getPlaceholders(enVal),
+            suggestions: [],
+          });
+        }
+      })
+    );
+    built.sort((a, b) => (a.namespace === b.namespace ? a.key.localeCompare(b.key) : a.namespace.localeCompare(b.namespace)));
+    setLocaleName(FALLBACK_LOCALES[code] || code);
+    setNamespaces(FALLBACK_NAMESPACES);
+    setEntries(built);
+    if (built.length > 0) {
+      setSelectedId(`${built[0].namespace}::${built[0].key}`);
+      setDraft(built[0].current || "");
+    }
+  };
+
+  const reloadLocale = (code: string) => {
+    if (!token) return;
+    setLoadingEntries(true);
+    fetch(`${API_BASE}/api/translations/locale/${encodeURIComponent(code)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.entries) {
+          setLocaleName(d.name || code);
+          setNamespaces(d.namespaces || []);
+          setEntries(d.entries);
+          if (!selectedId && d.entries.length > 0) {
+            const first = d.entries[0];
+            setSelectedId(`${first.namespace}::${first.key}`);
+            setDraft(first.current || "");
+          }
+          return;
+        }
+        return loadFromGitHubFallback(code);
+      })
+      .catch(() => loadFromGitHubFallback(code))
+      .finally(() => setLoadingEntries(false));
+  };
+
+  useEffect(() => {
+    if (!locale || !user || !token) return;
+    setSelectedId("");
+    reloadLocale(locale);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale, user, token]);
+
+  const startDiscordLogin = () => {
+    if (!authConfig.enabled || !authConfig.clientId) {
+      setAuthNotice("Discord sign-in is temporarily unavailable. Please try again in a few minutes.");
+      return;
+    }
+    setAuthNotice("");
+    if (locale) sessionStorage.setItem("amverge_translate_return", locale);
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    const state = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem("amverge_oauth_state", state);
+    const redirectUri = encodeURIComponent(`${window.location.origin}/translate`);
+    const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(authConfig.clientId)}&redirect_uri=${redirectUri}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
+    window.location.href = url;
+  };
+
+  const logout = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken("");
+    setUser(null);
+  };
+
+  const getEntryStatus = (e: StringEntry): "translated" | "pending" | "missing" => {
+    if (e.suggestions.some((s) => s.status === "pending")) return "pending";
+    const approved = e.suggestions.find((s) => s.status === "approved");
+    const effective = approved ? approved.value : e.current;
+    return effective && effective !== e.en ? "translated" : "missing";
+  };
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (nsFilter !== "all" && e.namespace !== nsFilter) return false;
+      if (statusFilter !== "all" && getEntryStatus(e) !== statusFilter) return false;
+      if (q && !e.key.toLowerCase().includes(q) && !e.en.toLowerCase().includes(q) && !e.current.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [entries, nsFilter, statusFilter, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [nsFilter, statusFilter, search, locale]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedEntries = useMemo(
+    () => filteredEntries.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredEntries, safePage]
+  );
+
+  const activeEntry = useMemo(
+    () => entries.find((e) => `${e.namespace}::${e.key}` === selectedId) || pagedEntries[0] || null,
+    [entries, pagedEntries, selectedId]
+  );
+
+  const selectEntry = (e: StringEntry) => {
+    setSelectedId(`${e.namespace}::${e.key}`);
+    const approved = e.suggestions.find((s) => s.status === "approved");
+    setDraft(approved ? approved.value : e.current || "");
+    setAiSuggestion(null);
+    setFeedback(null);
+  };
+
+  const handleAiSuggest = async () => {
+    if (!activeEntry || !locale || !token) return;
+    setAiLoading(true);
+    setFeedback(null);
+    try {
+      const resp = await fetch(`${API_BASE}/api/translations/ai-suggest`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          locale,
+          namespace: activeEntry.namespace,
+          key: activeEntry.key,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setFeedback({ type: "error", text: data?.message || "AI suggestion failed." });
+      } else if (data?.suggestion) {
+        setAiSuggestion({ text: data.suggestion, provider: data.provider || "AI", model: data.model || "" });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Network error while requesting AI suggestion." });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!activeEntry || !locale || !token) return;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const resp = await fetch(`${API_BASE}/api/translations/suggest`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          locale,
+          namespace: activeEntry.namespace,
+          key: activeEntry.key,
+          value: draft,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setFeedback({ type: "error", text: data?.message || "Failed to submit translation." });
+      } else {
+        setFeedback({
+          type: "success",
+          text: user?.isAdmin ? "Saved and approved." : "Submitted for maintainer review.",
+        });
+        reloadLocale(locale);
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Network error while submitting." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReview = async (id: number, status: "approved" | "rejected") => {
+    if (!token || !locale) return;
+    await fetch(`${API_BASE}/api/translations/${id}/review`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    });
+    reloadLocale(locale);
+  };
+
+  const handleExport = async () => {
+    if (!token || !locale) return;
+    const resp = await fetch(`${API_BASE}/api/translations/export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ locale }),
+    });
+    if (!resp.ok) return;
+    const bundle = await resp.json();
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `amverge-i18n-${locale}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const authControls = (
+    <div className="tr-auth-bar">
+      {user ? (
+        <>
+          <div className="tr-user-pill">
+            {user.avatarUrl && <img src={user.avatarUrl} alt={user.username} />}
+            <span>{user.username}</span>
+            {user.isAdmin && <span className="tr-badge-admin">Maintainer</span>}
+          </div>
+          <button type="button" className="tr-btn-ghost" onClick={logout} title="Sign out">
+            <FiLogOut />
+          </button>
+        </>
+      ) : (
+        <button type="button" className="tr-discord-btn" onClick={startDiscordLogin}>
+          <FaDiscord /> Sign in with Discord
+        </button>
+      )}
+    </div>
+  );
+
+  const filteredLocales = useMemo(() => {
+    const q = langSearch.trim().toLowerCase();
+    return locales.filter((loc) => {
+      if (langFilter === "active" && !ACTIVE_APP_LOCALES.has(loc.code)) return false;
+      if (langFilter === "pending" && loc.pendingCount === 0) return false;
+      if (q) {
+        const native = (NATIVE_NAMES[loc.code] || "").toLowerCase();
+        if (!loc.name.toLowerCase().includes(q) && !loc.code.toLowerCase().includes(q) && !native.includes(q)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [locales, langSearch, langFilter]);
+
+  // Require Discord login to access translation pages
+  if (!user) {
+    return (
+      <div className="page page-translate fade-in-children">
+        <div className="section-head">
+          <h1 className="page-title">
+            Translate <span>AMV</span>erge
+          </h1>
+          <p className="page-lead">
+            Sign in with Discord to browse languages, submit translations, and use AI suggestions.
+          </p>
+          {authControls}
+          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // Overview: Language Grid
+  if (!locale) {
+    return (
+      <div className="page page-translate fade-in-children">
+        <div className="section-head">
+          <h1 className="page-title">
+            Translate <span>AMV</span>erge
+          </h1>
+          <p className="page-lead">
+            Help localize AMVerge into your language. Sign in with Discord to submit
+            translations with live placeholder checks and maintainer review.
+          </p>
+          {authControls}
+          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
+        </div>
+
+        <div className="tr-lang-controls">
+          <div className="tr-lang-search">
+            <FiSearch />
+            <input
+              type="text"
+              placeholder="Search languages (e.g. Romanian, 日本語, fr-FR)..."
+              value={langSearch}
+              onChange={(e) => setLangSearch(e.target.value)}
+            />
+          </div>
+          <div className="tr-lang-pills">
+            <button type="button" className={`tr-pill ${langFilter === "all" ? "active" : ""}`} onClick={() => setLangFilter("all")}>
+              All ({locales.length})
+            </button>
+            <button type="button" className={`tr-pill ${langFilter === "active" ? "active" : ""}`} onClick={() => setLangFilter("active")}>
+              In App ({ACTIVE_APP_LOCALES.size})
+            </button>
+            <button type="button" className={`tr-pill ${langFilter === "pending" ? "active" : ""}`} onClick={() => setLangFilter("pending")}>
+              Has Pending
+            </button>
+          </div>
+        </div>
+
+        {loadingLocales ? (
+          <div className="tr-locale-grid">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <SkeletonCard key={i} />
+            ))}
+          </div>
+        ) : (
+          <div className="tr-locale-grid">
+            {filteredLocales.map((loc) => {
+              const isLive = ACTIVE_APP_LOCALES.has(loc.code);
+              const pct = isLive
+                ? 100
+                : loc.totalKeys > 0
+                  ? Math.min(100, Math.round((loc.approvedCount / loc.totalKeys) * 100))
+                  : 0;
+              return (
+                <Link key={loc.code} to={`/translate/${loc.code}`} className="tr-locale-card">
+                  <div className="tr-locale-head">
+                    <div className="tr-locale-titles">
+                      <span className="tr-locale-native">{NATIVE_NAMES[loc.code] || loc.name}</span>
+                      <span className="tr-locale-name">{loc.name}</span>
+                    </div>
+                    <div className="tr-locale-badges">
+                      {isLive && <span className="tr-badge-live">In App</span>}
+                      <span className="tr-locale-code">{loc.code}</span>
+                    </div>
+                  </div>
+                  <div className="tr-progress-track">
+                    <div className="tr-progress-fill" style={{ width: `${Math.max(pct, isLive ? 100 : 2)}%` }} />
+                  </div>
+                  <div className="tr-locale-meta">
+                    <div className="tr-meta-tags">
+                      <span>{loc.totalKeys} strings</span>
+                      {loc.pendingCount > 0 && <span className="tr-pending-tag">{loc.pendingCount} pending</span>}
+                    </div>
+                    <FiArrowRight className="tr-locale-arrow" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Editor View
+  return (
+    <div className="page page-translate">
+      <div className="tr-editor-topbar">
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <Link to="/translate" className="tr-btn-ghost" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <FiArrowLeft /> Languages
+          </Link>
+          <h1 style={{ margin: 0, fontSize: "1.6rem" }}>
+            {localeName || locale} <span className="tr-locale-code">({locale})</span>
+          </h1>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {user?.isAdmin && (
+            <button type="button" className="tr-btn-ghost" onClick={handleExport} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <FiDownload /> Export JSON
+            </button>
+          )}
+          {authControls}
+        </div>
+      </div>
+
+      <div className="tr-toolbar">
+        <input
+          type="text"
+          className="tr-input"
+          placeholder="Search keys or English text..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select className="tr-select" value={nsFilter} onChange={(e) => setNsFilter(e.target.value)}>
+          <option value="all">All namespaces</option>
+          {namespaces.map((ns) => (
+            <option key={ns} value={ns}>{ns}.json</option>
+          ))}
+        </select>
+        <select className="tr-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}>
+          <option value="all">All statuses</option>
+          <option value="missing">Untranslated</option>
+          <option value="pending">Pending review</option>
+          <option value="translated">Translated</option>
+        </select>
+        <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>
+          {filteredEntries.length} / {entries.length} strings
+        </span>
+      </div>
+
+      {loadingEntries ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <Skeleton height="48px" />
+          <Skeleton height="360px" />
+        </div>
+      ) : (
+        <div className="tr-workspace">
+          <div className="tr-list-col">
+            <div className="tr-list">
+              {pagedEntries.map((e) => {
+                const id = `${e.namespace}::${e.key}`;
+                const st = getEntryStatus(e);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
+                    onClick={() => selectEntry(e)}
+                  >
+                    <div className="tr-list-key">
+                      <span className={`tr-status-dot ${st}`} />
+                      {e.namespace}.{e.key}
+                    </div>
+                    <div className="tr-list-en">{e.en}</div>
+                  </button>
+                );
+              })}
+            </div>
+            {totalPages > 1 && (
+              <div className="tr-pagination">
+                <button
+                  type="button"
+                  className="tr-btn-ghost"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <FiChevronLeft /> Prev
+                </button>
+                <span>
+                  Page {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="tr-btn-ghost"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next <FiChevronRight />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {activeEntry ? (
+            <div className="tr-editor-pane">
+              <div className="tr-pane-head">
+                <div className="tr-list-key">
+                  <span className={`tr-status-dot ${getEntryStatus(activeEntry)}`} />
+                  {activeEntry.namespace}.json / <strong>{activeEntry.key}</strong>
+                </div>
+                <div className="tr-pane-nav">
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    title="Previous string"
+                    onClick={() => {
+                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
+                      if (idx > 0) selectEntry(filteredEntries[idx - 1]);
+                    }}
+                  >
+                    <FiChevronLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    title="Next string"
+                    onClick={() => {
+                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
+                      if (idx >= 0 && idx < filteredEntries.length - 1) selectEntry(filteredEntries[idx + 1]);
+                    }}
+                  >
+                    <FiChevronRight />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="tr-field-head">
+                  <span>English (Source)</span>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    style={{ padding: "3px 8px", fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                    onClick={() => setDraft(activeEntry.en)}
+                    disabled={!user}
+                  >
+                    <FiCopy /> Copy to draft
+                  </button>
+                </div>
+                <div className="tr-source-box">{activeEntry.en}</div>
+              </div>
+
+              {activeEntry.placeholders.length > 0 && (
+                <div>
+                  <div className="tr-field-head">
+                    <span>Required Placeholders (click to insert)</span>
+                  </div>
+                  <div className="tr-chips">
+                    {activeEntry.placeholders.map((ph) => (
+                      <button
+                        key={ph}
+                        type="button"
+                        className="tr-chip"
+                        onClick={() => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}${ph}`)}
+                      >
+                        {ph}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="tr-field-head">
+                  <span>{localeName || locale} Translation</span>
+                  <span>{draft.length} chars</span>
+                </div>
+                <textarea
+                  className="tr-textarea"
+                  placeholder={user ? `Enter ${localeName || locale} translation...` : "Sign in with Discord above to submit a translation."}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  disabled={!user}
+                />
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <div>
+                  {feedback && (
+                    <span className={feedback.type === "error" ? "tr-error" : "tr-success"}>
+                      {feedback.text}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="tr-btn-accent"
+                  disabled={!user || !draft.trim() || submitting}
+                  onClick={handleSubmit}
+                >
+                  <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
+                </button>
+              </div>
+
+              <div className="tr-ai-panel">
+                <div className="tr-ai-panel-head">
+                  <span>TM &amp; AI Suggestions</span>
+                  <button
+                    type="button"
+                    className="tr-btn-ghost"
+                    disabled={!user || aiLoading}
+                    onClick={handleAiSuggest}
+                    style={{ padding: "4px 10px", fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: 5 }}
+                  >
+                    <FiZap /> {aiLoading ? "Generating..." : "Generate AI Suggestion"}
+                  </button>
+                </div>
+
+                {aiSuggestion ? (
+                  <div className="tr-ai-card">
+                    <div
+                      className="tr-ai-card-text"
+                      title="Click to use this suggestion"
+                      onClick={() => setDraft(aiSuggestion.text)}
+                    >
+                      {aiSuggestion.text}
+                    </div>
+                    <div className="tr-ai-card-foot">
+                      <span>{aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}</span>
+                      <button
+                        type="button"
+                        className="tr-btn-ghost"
+                        style={{ padding: "3px 10px", fontSize: "0.76rem" }}
+                        onClick={() => setDraft(aiSuggestion.text)}
+                      >
+                        Use
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.82rem", color: "#6b7280" }}>
+                    {user
+                      ? "Click Generate AI Suggestion to get a context-aware draft powered by AMVerge Translation Memory."
+                      : "Sign in with Discord to generate AI translation suggestions."}
+                  </div>
+                )}
+              </div>
+
+              {activeEntry.suggestions.length > 0 && (
+                <div className="tr-suggestions">
+                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#d1d5db" }}>
+                    Community Suggestions ({activeEntry.suggestions.length})
+                  </div>
+                  {activeEntry.suggestions.map((sug) => (
+                    <div key={sug.id} className="tr-sug-card">
+                      <div style={{ whiteSpace: "pre-wrap", fontSize: "0.9rem" }}>{sug.value}</div>
+                      <div className="tr-sug-meta">
+                        <span>
+                          {sug.authorName} · <strong>{sug.status}</strong>
+                        </span>
+                        {user?.isAdmin && sug.status === "pending" && (
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "approved")} title="Approve">
+                              <FiCheck /> Approve
+                            </button>
+                            <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "rejected")} title="Reject">
+                              <FiX /> Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="tr-editor-pane" style={{ color: "#9ca3af" }}>
+              Select a string on the left to translate.
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
