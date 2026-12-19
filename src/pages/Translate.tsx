@@ -6,7 +6,9 @@ import useSEO from "../hooks/useSEO";
 import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
 
-const API_BASE = (import.meta.env.VITE_ADMIN_API_URL || "http://localhost:3001").replace(/\/$/, "");
+import { getAdminApiBase } from "../utils/apiBase";
+
+const API_BASE = getAdminApiBase();
 const TOKEN_KEY = "amverge_translator_token";
 const RAW_GITHUB_BASE = "https://raw.githubusercontent.com/AMVerge-team/AMVerge/development/frontend/src/i18n/locales";
 
