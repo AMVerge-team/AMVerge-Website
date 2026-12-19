@@ -232,18 +232,18 @@
 }
 
 .tr-flag-xs {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 11px;
 }
 
 .tr-flag-card {
   width: 24px;
-  height: 24px;
+  height: 16px;
 }
 
 .tr-flag-header {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 19px;
 }
 
 .tr-locale-identity {
