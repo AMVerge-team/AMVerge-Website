@@ -53,9 +53,23 @@ function flattenObj(obj: Record<string, unknown>, prefix = "", out: Record<strin
   return out;
 }
 
+function normalizePlaceholder(raw: string): string {
+  if (raw.startsWith("$t(")) return raw.trim();
+  return raw.replace(/\s+/g, "");
+}
+
 function getPlaceholders(text: string): string[] {
-  const matches = String(text || "").match(/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/g) || [];
-  return Array.from(new Set(matches.map((m) => m.replace(/\s+/g, "")))).sort();
+  const s = String(text || "");
+  const interp = s.match(/\{\{\s*-?\s*[a-zA-Z0-9_.-]+(?:\s*,[^}]+)?\s*\}\}/g) || [];
+  const nested = s.match(/\$t\([^)]+\)/g) || [];
+  return Array.from(new Set([...interp, ...nested].map(normalizePlaceholder))).sort();
+}
+
+function hasUnclosedBraces(text: string): boolean {
+  const s = String(text || "");
+  const opens = (s.match(/\{\{/g) || []).length;
+  const closes = (s.match(/\}\}/g) || []).length;
+  return opens !== closes;
 }
 
 interface TranslatorUser {
@@ -348,6 +362,35 @@ export default function Translate() {
     [entries, pagedEntries, selectedId]
   );
 
+  const placeholderCheck = useMemo(() => {
+    if (!activeEntry) {
+      return {
+        required: [] as string[],
+        present: new Set<string>(),
+        missing: [] as string[],
+        extra: [] as string[],
+        hasUnclosedBraces: false,
+      };
+    }
+    const required = getPlaceholders(activeEntry.en);
+    const draftPhs = getPlaceholders(draft);
+    const requiredSet = new Set(required);
+    const present = new Set(draftPhs);
+    const missing = required.filter((ph) => !present.has(ph));
+    const extra = draftPhs.filter((ph) => !requiredSet.has(ph));
+    return {
+      required,
+      present,
+      missing,
+      extra,
+      hasUnclosedBraces: hasUnclosedBraces(draft),
+    };
+  }, [activeEntry, draft]);
+
+  const hasPlaceholderError =
+    draft.trim().length > 0 &&
+    (placeholderCheck.missing.length > 0 || placeholderCheck.extra.length > 0 || placeholderCheck.hasUnclosedBraces);
+
   const selectEntry = (e: StringEntry) => {
     setSelectedId(`${e.namespace}::${e.key}`);
     const approved = e.suggestions.find((s) => s.status === "approved");
@@ -387,7 +430,7 @@ export default function Translate() {
   };
 
   const handleSubmit = async () => {
-    if (!activeEntry || !locale || !token) return;
+    if (!activeEntry || !locale || !token || hasPlaceholderError) return;
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -743,22 +786,26 @@ export default function Translate() {
                 <div className="tr-source-box">{activeEntry.en}</div>
               </div>
 
-              {activeEntry.placeholders.length > 0 && (
+              {placeholderCheck.required.length > 0 && (
                 <div>
                   <div className="tr-field-head">
                     <span>Required Placeholders (click to insert)</span>
                   </div>
                   <div className="tr-chips">
-                    {activeEntry.placeholders.map((ph) => (
-                      <button
-                        key={ph}
-                        type="button"
-                        className="tr-chip"
-                        onClick={() => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}${ph}`)}
-                      >
-                        {ph}
-                      </button>
-                    ))}
+                    {placeholderCheck.required.map((ph) => {
+                      const isPresent = placeholderCheck.present.has(ph);
+                      return (
+                        <button
+                          key={ph}
+                          type="button"
+                          className={`tr-chip ${isPresent ? "is-present" : "is-missing"}`}
+                          title={isPresent ? "Present in draft" : "Missing from draft (click to insert)"}
+                          onClick={() => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}${ph}`)}
+                        >
+                          {ph}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -777,6 +824,26 @@ export default function Translate() {
                 />
               </div>
 
+              {hasPlaceholderError && (
+                <div className="tr-ph-warning" role="alert">
+                  {placeholderCheck.missing.length > 0 && (
+                    <div>
+                      <strong>Missing placeholders:</strong> {placeholderCheck.missing.join(", ")}
+                    </div>
+                  )}
+                  {placeholderCheck.extra.length > 0 && (
+                    <div>
+                      <strong>Unknown placeholders:</strong> {placeholderCheck.extra.join(", ")}
+                    </div>
+                  )}
+                  {placeholderCheck.hasUnclosedBraces && (
+                    <div>
+                      <strong>Unclosed braces:</strong> Check that every <code>{"{{"}</code> has a matching <code>{"}}"}</code>.
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <div>
                   {feedback && (
@@ -788,7 +855,7 @@ export default function Translate() {
                 <button
                   type="button"
                   className="tr-btn-accent"
-                  disabled={!user || !draft.trim() || submitting}
+                  disabled={!user || !draft.trim() || submitting || hasPlaceholderError}
                   onClick={handleSubmit}
                 >
                   <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
