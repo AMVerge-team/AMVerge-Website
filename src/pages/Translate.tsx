@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FaDiscord } from "react-icons/fa";
-import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiDownload, FiLogOut, FiSearch, FiSend, FiX } from "react-icons/fi";
-import { HiOutlineSparkles } from "react-icons/hi2";
+import { FiArrowLeft, FiArrowRight, FiCheck, FiChevronLeft, FiChevronRight, FiCopy, FiCpu, FiDownload, FiLogOut, FiSearch, FiSend, FiX } from "react-icons/fi";
 import useSEO from "../hooks/useSEO";
 import { Skeleton, SkeletonCard } from "../components/ui/Skeleton";
 import "../css/translate.css";
@@ -1512,7 +1511,7 @@ export default function Translate() {
                       onClick={handleAiSuggest}
                       title={`Generate AI suggestion (${ALT_LABEL}+G)`}
                     >
-                      <HiOutlineSparkles />
+                      <FiCpu />
                       <span>{aiLoading ? "Generating..." : "Generate AI"}</span>
                     </button>
                     {feedback && (
@@ -1573,7 +1572,7 @@ export default function Translate() {
                       </div>
                       <div className="tr-ai-card-foot">
                         <span className="tr-ai-provider">
-                          <HiOutlineSparkles />
+                          <FiCpu />
                           {aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}
                         </span>
                         <button
