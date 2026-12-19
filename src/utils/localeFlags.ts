@@ -16,6 +16,7 @@ const LOCALE_FLAGS: Record<string, string> = {
   "it-IT": "/flags/italy.png",
   "ja-JP": "/flags/japan.png",
   "ko-KR": "/flags/south-korea.png",
+  "nl-NL": "/flags/netherlands.png",
   "no-NO": "/flags/norway.png",
   "pl-PL": "/flags/poland.png",
   "pt-BR": "/flags/brazil.png",
