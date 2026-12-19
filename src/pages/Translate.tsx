@@ -66,6 +66,13 @@ const NAMESPACE_LABELS: Record<string, string> = {
   tools: "Tools",
 };
 
+function formatCompactCount(n: number): string {
+  if (n >= 1000) {
+    return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  }
+  return String(n);
+}
+
 function formatNamespace(ns: string): string {
   if (NAMESPACE_LABELS[ns]) return NAMESPACE_LABELS[ns];
   return ns
@@ -310,7 +317,7 @@ export default function Translate() {
   }, [user, token]);
 
   useEffect(() => {
-    if (locale || !user) return;
+    if (locale) return;
     fetch(`${API_BASE}/api/translations/credits`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -330,7 +337,7 @@ export default function Translate() {
         setTopTranslators(normalized);
       })
       .catch(() => setTopTranslators([]));
-  }, [locale, user]);
+  }, [locale]);
 
   // Load locales overview (requires Discord login)
   useEffect(() => {
@@ -833,20 +840,58 @@ export default function Translate() {
     };
   }, [lastLocale, locales]);
 
+  const topTranslatorsStrip = topTranslators.length > 0 ? (
+    <section className="tr-credits-strip" aria-label="Top translators">
+      <span className="tr-credits-label">Top Translators</span>
+      <div className="tr-credits-list">
+        {topTranslators.map((tr, i) => (
+          <div key={tr.id} className="tr-credit-item">
+            <span className="tr-credit-rank">#{i + 1}</span>
+            {tr.avatarUrl && <img src={tr.avatarUrl} alt={tr.name} className="tr-credit-avatar" loading="lazy" />}
+            <span className="tr-credit-name">{tr.name}</span>
+            {tr.locales.length > 0 && (
+              <span className="tr-credit-locales">
+                {tr.locales.slice(0, 2).map((loc) => {
+                  const flag = getLocaleFlag(loc);
+                  return flag ? (
+                    <img key={loc} src={flag} alt={loc} title={loc} className="tr-flag tr-flag-xs" loading="lazy" />
+                  ) : (
+                    <span key={loc} className="tr-credit-locale">{loc.split("-")[0]}</span>
+                  );
+                })}
+              </span>
+            )}
+            <span className="tr-credit-count" title={`${tr.approvedCount} approved strings`}>
+              {formatCompactCount(tr.approvedCount)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   // Require Discord login to access translation pages
   if (!user) {
     return (
-      <div className="page page-translate fade-in-children">
-        <div className="section-head">
-          <h1 className="page-title">
+      <div className="page page-translate page-translate-gate fade-in-children">
+        <section className="tr-gate-card">
+          <h1 className="tr-gate-title">
             Translate <span>AMV</span>erge
           </h1>
-          <p className="page-lead">
-            Sign in with Discord to browse languages, submit translations, and use AI suggestions.
+          <p className="tr-gate-lead">
+            Sign in with Discord to help translate AMVerge with live placeholder checks and AI suggestions.
           </p>
-          {authControls}
+          <div className="tr-gate-actions">
+            {authControls}
+          </div>
           {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
-        </div>
+        </section>
+
+        {topTranslatorsStrip && (
+          <div className="tr-gate-credits">
+            {topTranslatorsStrip}
+          </div>
+        )}
       </div>
     );
   }
@@ -854,18 +899,25 @@ export default function Translate() {
   // Overview: Language Grid
   if (!locale) {
     return (
-      <div className="page page-translate fade-in-children">
-        <div className="section-head">
-          <h1 className="page-title">
-            Translate <span>AMV</span>erge
-          </h1>
-          <p className="page-lead">
-            Pick a language below to start translating, with live placeholder checks and maintainer review.
-          </p>
-          {authControls}
-          {personalStatsPill && <div className="tr-hero-stats">{personalStatsPill}</div>}
+      <div className="page page-translate page-translate-overview fade-in-children">
+        <header className="tr-ov-header">
+          <div className="tr-ov-header-top">
+            <div className="tr-ov-title-group">
+              <h1 className="tr-ov-title">
+                Translate <span>AMV</span>erge
+              </h1>
+              <p className="tr-ov-sub">
+                Pick a language to start translating with live placeholder checks and maintainer review.
+              </p>
+            </div>
+            <div className="tr-ov-user-group">
+              {personalStatsPill}
+              <div className="tr-ov-auth">{authControls}</div>
+            </div>
+          </div>
+
           {continueLocale && (
-            <div className="tr-hero-continue">
+            <div className="tr-ov-quick-row">
               <Link to={`/translate/${continueLocale.code}`} className="tr-continue-btn">
                 <span>Continue translating</span>
                 {continueLocale.flag && (
@@ -876,37 +928,11 @@ export default function Translate() {
               </Link>
             </div>
           )}
-          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
-        </div>
 
-        {topTranslators.length > 0 && (
-          <div className="tr-credits-strip" aria-label="Top translators">
-            <span className="tr-credits-label">Top Translators</span>
-            <div className="tr-credits-list">
-              {topTranslators.map((tr, i) => (
-                <div key={tr.id} className="tr-credit-item">
-                  <span className="tr-credit-rank">#{i + 1}</span>
-                  {tr.avatarUrl && <img src={tr.avatarUrl} alt={tr.name} className="tr-credit-avatar" />}
-                  <span className="tr-credit-name">{tr.name}</span>
-                  <span className="tr-credit-count">{tr.approvedCount}</span>
-                  {tr.locales.length > 0 && (
-                    <span className="tr-credit-locales">
-                      {tr.locales.slice(0, 3).map((loc) => {
-                        const flag = getLocaleFlag(loc);
-                        return (
-                          <span key={loc} className="tr-credit-locale">
-                            {flag && <img src={flag} alt="" className="tr-flag tr-flag-xs" loading="lazy" />}
-                            {loc.split("-")[0]}
-                          </span>
-                        );
-                      })}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+          {authNotice && <div className="tr-auth-notice">{authNotice}</div>}
+        </header>
+
+        {topTranslatorsStrip}
 
         <div className="tr-lang-controls">
           <div className="tr-lang-search">
@@ -917,15 +943,43 @@ export default function Translate() {
               value={langSearch}
               onChange={(e) => setLangSearch(e.target.value)}
             />
+            {langSearch && (
+              <button
+                type="button"
+                className="tr-filter-clear"
+                onClick={() => setLangSearch("")}
+                aria-label="Clear language search"
+              >
+                <FiX />
+              </button>
+            )}
           </div>
-          <div className="tr-lang-pills">
-            <button type="button" className={`tr-pill ${langFilter === "all" ? "active" : ""}`} onClick={() => setLangFilter("all")}>
+          <div className="tr-lang-pills" role="tablist" aria-label="Filter languages">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={langFilter === "all"}
+              className={`tr-pill ${langFilter === "all" ? "active" : ""}`}
+              onClick={() => setLangFilter("all")}
+            >
               All ({locales.length})
             </button>
-            <button type="button" className={`tr-pill ${langFilter === "active" ? "active" : ""}`} onClick={() => setLangFilter("active")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={langFilter === "active"}
+              className={`tr-pill ${langFilter === "active" ? "active" : ""}`}
+              onClick={() => setLangFilter("active")}
+            >
               In App ({ACTIVE_APP_LOCALES.size})
             </button>
-            <button type="button" className={`tr-pill ${langFilter === "pending" ? "active" : ""}`} onClick={() => setLangFilter("pending")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={langFilter === "pending"}
+              className={`tr-pill ${langFilter === "pending" ? "active" : ""}`}
+              onClick={() => setLangFilter("pending")}
+            >
               Has Pending
             </button>
           </div>
