@@ -948,6 +948,25 @@ export default function Translate() {
     </section>
   ) : null;
 
+  // Avoid flashing the Discord sign-in gate while restoring an existing session or completing OAuth
+  if (!user && (token || searchParams.get("code"))) {
+    return (
+      <div className="page page-translate">
+        <div className="tr-ov-header">
+          <Skeleton width="240px" height="44px" />
+          <div style={{ marginTop: 12 }}>
+            <Skeleton width="360px" height="18px" />
+          </div>
+        </div>
+        <div className="tr-locale-grid">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} height="118px" borderRadius="12px" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   // Require Discord login to access translation pages
   if (!user) {
     return (
