@@ -63,8 +63,9 @@
   text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--accent, #22c55e);
-  color: #0b0f0d;
+  background: transparent;
+  border: 1px solid var(--accent, #22c55e);
+  color: var(--accent, #22c55e);
 }
 
 .tr-btn-ghost {
@@ -86,9 +87,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--accent, #22c55e);
-  color: #0b0f0d;
-  border: none;
+  background: transparent;
+  color: var(--accent, #22c55e);
+  border: 1px solid var(--accent, #22c55e);
   padding: 8px 16px;
   border-radius: 6px;
   font-weight: 700;
@@ -150,8 +151,8 @@
   gap: 8px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent, #22c55e) 14%, rgba(255, 255, 255, 0.03));
-  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 45%, transparent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 60%, transparent);
   color: #f3f4f6;
   font-size: 0.85rem;
   text-decoration: none;
@@ -160,9 +161,9 @@
 
 .tr-continue-btn:hover {
   border-color: var(--accent, #22c55e);
-  background: color-mix(in srgb, var(--accent, #22c55e) 22%, rgba(255, 255, 255, 0.04));
+  background: transparent;
   transform: translateY(-1px);
-  color: #fff;
+  color: var(--accent, #22c55e);
 }
 
 .tr-continue-btn strong {
@@ -378,9 +379,9 @@
 }
 
 .tr-pill.active {
-  background: var(--accent, #22c55e);
-  color: #0b0f0d;
-  border-color: transparent;
+  background: transparent;
+  color: var(--accent, #22c55e);
+  border-color: var(--accent, #22c55e);
 }
 
 .tr-locale-grid {
@@ -602,8 +603,8 @@
   gap: 5px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent, #22c55e) 12%, rgba(255, 255, 255, 0.03));
-  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 32%, transparent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 45%, transparent);
   font-family: monospace;
   font-size: 0.78rem;
   color: #cbd5e1;
@@ -753,8 +754,9 @@
 }
 
 .tr-seg-btn.active {
-  background: var(--accent, #22c55e);
-  color: #0b0f0d;
+  background: transparent;
+  border: 1px solid var(--accent, #22c55e);
+  color: var(--accent, #22c55e);
 }
 
 .tr-filter-select {
@@ -958,9 +960,9 @@
 }
 
 .tr-list-item.active {
-  border-color: color-mix(in srgb, var(--accent, #22c55e) 50%, transparent);
+  border-color: var(--accent, #22c55e);
   box-shadow: inset 3px 0 0 var(--accent, #22c55e);
-  background: color-mix(in srgb, var(--accent, #22c55e) 11%, rgba(255, 255, 255, 0.02));
+  background: transparent;
 }
 
 .tr-list-top {
@@ -1214,8 +1216,8 @@
   font-size: 0.76rem;
   padding: 3px 8px;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--accent, #22c55e) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 45%, transparent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 55%, transparent);
   color: #f3f4f6;
   cursor: pointer;
   transition: transform 0.12s ease;
@@ -1363,8 +1365,8 @@
 .tr-ai-card {
   padding: 12px 14px;
   border-radius: 10px;
-  background: color-mix(in srgb, var(--accent, #22c55e) 8%, rgba(255, 255, 255, 0.02));
-  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 35%, transparent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 50%, transparent);
   display: flex;
   flex-direction: column;
   gap: 10px;
