@@ -225,34 +225,33 @@
 
 .tr-flag {
   display: inline-block;
-  object-fit: cover;
-  border-radius: 3px;
+  object-fit: contain;
   flex-shrink: 0;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  border: none;
+  box-shadow: none;
 }
 
 .tr-flag-xs {
   width: 14px;
-  height: 10px;
-  border-radius: 2px;
+  height: 14px;
 }
 
 .tr-flag-card {
-  width: 20px;
-  height: 14px;
-  margin-top: 3px;
+  width: 24px;
+  height: 24px;
 }
 
 .tr-flag-header {
-  width: 24px;
-  height: 17px;
+  width: 26px;
+  height: 26px;
 }
 
 .tr-locale-identity {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   min-width: 0;
+  text-align: left;
 }
 
 .tr-editor-title {
