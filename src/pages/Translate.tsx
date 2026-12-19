@@ -47,6 +47,33 @@ const FALLBACK_NAMESPACES = [
   "release202", "scout", "settings", "settingsExport", "shell", "storage",
 ];
 
+const NAMESPACE_LABELS: Record<string, string> = {
+  app: "App",
+  common: "Common",
+  events: "Events",
+  gettingStarted: "Getting Started",
+  jobs: "Jobs",
+  library: "Library",
+  menu: "Menu",
+  preview: "Preview",
+  release202: "Release Notes",
+  sceneScout: "Scene Scout",
+  scout: "Scene Scout",
+  settings: "Settings",
+  settingsExport: "Export Settings",
+  shell: "Shell",
+  storage: "Storage",
+  tools: "Tools",
+};
+
+function formatNamespace(ns: string): string {
+  if (NAMESPACE_LABELS[ns]) return NAMESPACE_LABELS[ns];
+  return ns
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function flattenObj(obj: Record<string, unknown>, prefix = "", out: Record<string, string> = {}): Record<string, string> {
   for (const [k, v] of Object.entries(obj || {})) {
     const key = prefix ? `${prefix}.${k}` : k;
@@ -165,8 +192,25 @@ export default function Translate() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState<{ text: string; provider: string; model: string } | null>(null);
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const PAGE_SIZE = 50;
 
@@ -445,6 +489,22 @@ export default function Translate() {
     [entries, pagedEntries, selectedId]
   );
 
+  const activeFilteredIdx = useMemo(() => {
+    if (!activeEntry) return -1;
+    const activeId = `${activeEntry.namespace}::${activeEntry.key}`;
+    return filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === activeId);
+  }, [activeEntry, filteredEntries]);
+
+  const localeProgress = useMemo(() => {
+    const total = entries.length;
+    if (total === 0) return { translated: 0, total: 0, pct: 0 };
+    let translated = 0;
+    for (const e of entries) {
+      if (getEntryStatus(e) === "translated") translated++;
+    }
+    return { translated, total, pct: Math.round((translated / total) * 100) };
+  }, [entries]);
+
   const placeholderCheck = useMemo(() => {
     if (!activeEntry) {
       return {
@@ -474,25 +534,48 @@ export default function Translate() {
     draft.trim().length > 0 &&
     (placeholderCheck.missing.length > 0 || placeholderCheck.extra.length > 0 || placeholderCheck.hasUnclosedBraces);
 
-  const selectEntry = (e: StringEntry) => {
+  const selectEntry = (e: StringEntry, focusTextarea = true) => {
     setSelectedId(`${e.namespace}::${e.key}`);
     const approved = e.suggestions.find((s) => s.status === "approved");
     setDraft(approved ? approved.value : e.current || "");
     setAiSuggestion(null);
     setFeedback(null);
-  };
-
-  const selectEntryAt = (idx: number, focusTextarea = false) => {
-    if (idx < 0 || idx >= filteredEntries.length) return;
-    const target = filteredEntries[idx];
-    const targetPage = Math.floor(idx / PAGE_SIZE) + 1;
-    if (targetPage !== safePage) setPage(targetPage);
-    selectEntry(target);
     if (focusTextarea) {
       requestAnimationFrame(() => {
         textareaRef.current?.focus();
       });
     }
+  };
+
+  const selectEntryAt = (idx: number, focusTextarea = true) => {
+    if (idx < 0 || idx >= filteredEntries.length) return;
+    const target = filteredEntries[idx];
+    const targetPage = Math.floor(idx / PAGE_SIZE) + 1;
+    if (targetPage !== safePage) setPage(targetPage);
+    selectEntry(target, focusTextarea);
+  };
+
+  const insertPlaceholder = (ph: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}${ph}`);
+      return;
+    }
+    const start = el.selectionStart ?? draft.length;
+    const end = el.selectionEnd ?? draft.length;
+    const next = draft.slice(0, start) + ph + draft.slice(end);
+    const caret = start + ph.length;
+    setDraft(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setNsFilter("all");
+    setStatusFilter("all");
   };
 
   const handleAiSuggest = async () => {
@@ -549,13 +632,13 @@ export default function Translate() {
       if (!resp.ok) {
         setFeedback({ type: "error", text: data?.message || "Failed to submit translation." });
       } else {
-        setFeedback({
-          type: "success",
-          text: user?.isAdmin ? "Saved and approved." : "Submitted for maintainer review.",
-        });
+        const willAdvance = autoAdvance && currentIdx >= 0 && currentIdx < filteredEntries.length - 1;
+        const msg = user?.isAdmin ? "Saved and approved." : "Submitted for maintainer review.";
+        setFeedback({ type: "success", text: msg });
+        showToast(willAdvance ? "Saved! Moving to next string..." : msg);
         reloadLocale(locale);
         loadPersonalStats(token);
-        if (autoAdvance && currentIdx >= 0 && currentIdx < filteredEntries.length - 1) {
+        if (willAdvance) {
           selectEntryAt(currentIdx + 1, true);
         }
       }
@@ -923,6 +1006,17 @@ export default function Translate() {
         </div>
       </div>
 
+      {!loadingEntries && localeProgress.total > 0 && (
+        <div className="tr-editor-progress" title={`${localeProgress.translated} of ${localeProgress.total} strings translated`}>
+          <div className="tr-editor-progress-track">
+            <div className="tr-editor-progress-fill" style={{ width: `${localeProgress.pct}%` }} />
+          </div>
+          <span className="tr-editor-progress-label">
+            <strong>{localeProgress.pct}%</strong> ({localeProgress.translated} / {localeProgress.total})
+          </span>
+        </div>
+      )}
+
       <div className="tr-toolbar">
         <input
           type="text"
@@ -932,9 +1026,9 @@ export default function Translate() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <select className="tr-select" value={nsFilter} onChange={(e) => setNsFilter(e.target.value)}>
-          <option value="all">All namespaces</option>
+          <option value="all">All sections</option>
           {namespaces.map((ns) => (
-            <option key={ns} value={ns}>{ns}.json</option>
+            <option key={ns} value={ns}>{formatNamespace(ns)}</option>
           ))}
         </select>
         <select className="tr-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}>
@@ -1008,24 +1102,47 @@ export default function Translate() {
         <div className="tr-workspace">
           <div className="tr-list-col">
             <div className="tr-list">
-              {pagedEntries.map((e) => {
-                const id = `${e.namespace}::${e.key}`;
-                const st = getEntryStatus(e);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
-                    onClick={() => selectEntry(e)}
-                  >
-                    <div className="tr-list-key">
-                      <span className={`tr-status-dot ${st}`} />
-                      {e.namespace}.{e.key}
-                    </div>
-                    <div className="tr-list-en">{e.en}</div>
+              {filteredEntries.length === 0 ? (
+                <div className="tr-empty-state">
+                  {statusFilter === "missing" ? (
+                    <>
+                      <div className="tr-empty-icon"><FiCheck /></div>
+                      <div className="tr-empty-title">All strings in this filter are translated!</div>
+                      <p className="tr-empty-sub">Switch filters to review translated or pending strings.</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="tr-empty-title">No matching strings</div>
+                      <p className="tr-empty-sub">Try adjusting your search or filter criteria.</p>
+                    </>
+                  )}
+                  <button type="button" className="tr-btn-ghost" onClick={resetFilters}>
+                    Reset filters
                   </button>
-                );
-              })}
+                </div>
+              ) : (
+                pagedEntries.map((e) => {
+                  const id = `${e.namespace}::${e.key}`;
+                  const st = getEntryStatus(e);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
+                      onClick={() => selectEntry(e)}
+                    >
+                      <div className="tr-list-top">
+                        <span className={`tr-status-dot ${st}`} />
+                        <div className="tr-list-en">{e.en}</div>
+                      </div>
+                      <div className="tr-list-meta">
+                        <span className="tr-ns-badge">{formatNamespace(e.namespace)}</span>
+                        <span className="tr-list-key">{e.key}</span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
             </div>
             {totalPages > 1 && (
               <div className="tr-pagination">
@@ -1055,18 +1172,19 @@ export default function Translate() {
           {activeEntry ? (
             <div className="tr-editor-pane">
               <div className="tr-pane-head">
-                <div className="tr-list-key">
+                <div className="tr-pane-ident">
                   <span className={`tr-status-dot ${getEntryStatus(activeEntry)}`} />
-                  {activeEntry.namespace}.json / <strong>{activeEntry.key}</strong>
+                  <span className="tr-ns-badge tr-ns-badge-lg">{formatNamespace(activeEntry.namespace)}</span>
+                  <span className="tr-pane-raw-key">{activeEntry.key}</span>
                 </div>
                 <div className="tr-pane-nav">
                   <button
                     type="button"
                     className="tr-btn-ghost"
-                    title="Previous string"
+                    title={`Previous string (${ALT_LABEL}+↑)`}
+                    disabled={activeFilteredIdx <= 0}
                     onClick={() => {
-                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
-                      if (idx > 0) selectEntry(filteredEntries[idx - 1]);
+                      if (activeFilteredIdx > 0) selectEntryAt(activeFilteredIdx - 1, true);
                     }}
                   >
                     <FiChevronLeft />
@@ -1074,10 +1192,12 @@ export default function Translate() {
                   <button
                     type="button"
                     className="tr-btn-ghost"
-                    title="Next string"
+                    title={`Next string (${ALT_LABEL}+↓)`}
+                    disabled={activeFilteredIdx < 0 || activeFilteredIdx >= filteredEntries.length - 1}
                     onClick={() => {
-                      const idx = filteredEntries.findIndex((x) => `${x.namespace}::${x.key}` === `${activeEntry.namespace}::${activeEntry.key}`);
-                      if (idx >= 0 && idx < filteredEntries.length - 1) selectEntry(filteredEntries[idx + 1]);
+                      if (activeFilteredIdx >= 0 && activeFilteredIdx < filteredEntries.length - 1) {
+                        selectEntryAt(activeFilteredIdx + 1, true);
+                      }
                     }}
                   >
                     <FiChevronRight />
@@ -1115,7 +1235,7 @@ export default function Translate() {
                           type="button"
                           className={`tr-chip ${isPresent ? "is-present" : "is-missing"}`}
                           title={isPresent ? "Present in draft" : "Missing from draft (click to insert)"}
-                          onClick={() => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}${ph}`)}
+                          onClick={() => insertPlaceholder(ph)}
                         >
                           {ph}
                         </button>
@@ -1128,7 +1248,15 @@ export default function Translate() {
               <div>
                 <div className="tr-field-head">
                   <span>{localeName || locale} Translation</span>
-                  <span>{draft.length} chars</span>
+                  <span
+                    className={
+                      draft.length > activeEntry.en.length * 1.5 && activeEntry.en.length >= 8
+                        ? "tr-char-warn"
+                        : undefined
+                    }
+                  >
+                    {draft.length} / {activeEntry.en.length} chars
+                  </span>
                 </div>
                 <textarea
                   ref={textareaRef}
@@ -1174,7 +1302,9 @@ export default function Translate() {
                   disabled={!user || !draft.trim() || submitting || hasPlaceholderError}
                   onClick={() => handleSubmit(false)}
                 >
-                  <FiSend /> {submitting ? "Submitting..." : "Submit Translation"}
+                  <FiSend />
+                  <span>{submitting ? "Submitting..." : "Submit Translation"}</span>
+                  <kbd className="tr-btn-kbd">{MOD_LABEL}+Enter</kbd>
                 </button>
               </div>
 
@@ -1183,16 +1313,22 @@ export default function Translate() {
                   <span>TM &amp; AI Suggestions</span>
                   <button
                     type="button"
-                    className="tr-btn-ghost"
+                    className="tr-btn-ghost tr-ai-gen-btn"
                     disabled={!user || aiLoading}
                     onClick={handleAiSuggest}
-                    style={{ padding: "4px 10px", fontSize: "0.76rem", display: "inline-flex", alignItems: "center", gap: 5 }}
                   >
-                    <FiZap /> {aiLoading ? "Generating..." : "Generate AI Suggestion"}
+                    <FiZap />
+                    <span>{aiLoading ? "Generating..." : "Generate AI Suggestion"}</span>
+                    <kbd className="tr-hint-kbd">{ALT_LABEL}+G</kbd>
                   </button>
                 </div>
 
-                {aiSuggestion ? (
+                {aiLoading ? (
+                  <div className="tr-ai-card tr-ai-card-loading" aria-busy="true">
+                    <div className="tr-ai-shimmer tr-ai-shimmer-line" />
+                    <div className="tr-ai-shimmer tr-ai-shimmer-line short" />
+                  </div>
+                ) : aiSuggestion ? (
                   <div className="tr-ai-card">
                     <div
                       className="tr-ai-card-text"
@@ -1205,11 +1341,11 @@ export default function Translate() {
                       <span>{aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}</span>
                       <button
                         type="button"
-                        className="tr-btn-ghost"
-                        style={{ padding: "3px 10px", fontSize: "0.76rem" }}
+                        className="tr-btn-ghost tr-ai-use-btn"
                         onClick={() => setDraft(aiSuggestion.text)}
                       >
-                        Use
+                        <span>Use</span>
+                        <kbd className="tr-hint-kbd">{ALT_LABEL}+A</kbd>
                       </button>
                     </div>
                   </div>
@@ -1251,10 +1387,37 @@ export default function Translate() {
               )}
             </div>
           ) : (
-            <div className="tr-editor-pane" style={{ color: "#9ca3af" }}>
-              Select a string on the left to translate.
+            <div className="tr-editor-pane tr-empty-pane">
+              {filteredEntries.length === 0 ? (
+                <div className="tr-empty-state">
+                  {statusFilter === "missing" ? (
+                    <>
+                      <div className="tr-empty-icon"><FiCheck /></div>
+                      <div className="tr-empty-title">All strings in this filter are translated!</div>
+                      <p className="tr-empty-sub">Switch filters to review translated or pending strings.</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="tr-empty-title">No matching strings</div>
+                      <p className="tr-empty-sub">Try adjusting your search or filter criteria.</p>
+                    </>
+                  )}
+                  <button type="button" className="tr-btn-ghost" onClick={resetFilters}>
+                    Reset filters
+                  </button>
+                </div>
+              ) : (
+                "Select a string on the left to translate."
+              )}
             </div>
           )}
+        </div>
+      )}
+
+      {toast && (
+        <div className="tr-toast" role="status" aria-live="polite">
+          <FiCheck />
+          <span>{toast}</span>
         </div>
       )}
     </div>
