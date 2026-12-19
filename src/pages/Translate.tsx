@@ -39,6 +39,25 @@ const NATIVE_NAMES: Record<string, string> = {
 
 const ACTIVE_APP_LOCALES = new Set(["zh-CN", "fr-FR"]);
 
+const DO_NOT_TRANSLATE_TERMS = [
+  "AMVerge", "Scene Scout", "Scenepack", "Scenepacks", "Flow",
+  "FFmpeg", "FFprobe", "HEVC", "H.264", "AV1", "NVENC", "AMF", "QSV",
+  "CRF", "WebP", "MP4", "MOV", "PCM", "AAC", "Discord", "GitHub",
+  "CUDA", "PyTorch", "After Effects", "Premiere Pro", "DaVinci Resolve", "CapCut",
+] as const;
+
+const DO_NOT_TRANSLATE_PATTERNS = DO_NOT_TRANSLATE_TERMS.map((term) => ({
+  term,
+  regex: new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+}));
+
+function getKeepAsIsTerms(text: string): string[] {
+  if (!text) return [];
+  return DO_NOT_TRANSLATE_PATTERNS
+    .filter(({ regex }) => regex.test(text))
+    .map(({ term }) => term);
+}
+
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
 const MOD_LABEL = IS_MAC ? "⌘" : "Ctrl";
 const ALT_LABEL = IS_MAC ? "⌥" : "Alt";
@@ -514,6 +533,11 @@ export default function Translate() {
     }
     return { translated, total, pct: Math.round((translated / total) * 100) };
   }, [entries]);
+
+  const keepAsIsTerms = useMemo(
+    () => (activeEntry ? getKeepAsIsTerms(activeEntry.en) : []),
+    [activeEntry]
+  );
 
   const placeholderCheck = useMemo(() => {
     if (!activeEntry) {
@@ -1336,6 +1360,12 @@ export default function Translate() {
                   </button>
                 </div>
                 <div className="tr-source-box">{activeEntry.en}</div>
+                {keepAsIsTerms.length > 0 && (
+                  <div className="tr-glossary-hint">
+                    <span className="tr-glossary-label">Keep as-is:</span>
+                    <span className="tr-glossary-terms">{keepAsIsTerms.join(" · ")}</span>
+                  </div>
+                )}
                 {placeholderCheck.required.length > 0 && (
                   <div className="tr-source-chips">
                     <span className="tr-chips-label">Placeholders:</span>
