@@ -356,13 +356,16 @@
 .tr-locale-titles {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  text-align: left;
+  gap: 3px;
   min-width: 0;
 }
 
 .tr-locale-native {
   font-weight: 700;
   font-size: 1.05rem;
+  line-height: 1.2;
   color: #f9fafb;
 }
 
