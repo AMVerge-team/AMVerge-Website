@@ -195,6 +195,7 @@ export default function Translate() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [mobileView, setMobileView] = useState<"list" | "editor">("list");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const showToast = (msg: string) => {
@@ -428,6 +429,7 @@ export default function Translate() {
   useEffect(() => {
     if (!locale || !user || !token) return;
     setSelectedId("");
+    setMobileView("list");
     reloadLocale(locale);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, user, token]);
@@ -981,126 +983,170 @@ export default function Translate() {
   }
 
   // Editor View
+  const localeFlag = getLocaleFlag(locale);
+
   return (
-    <div className="page page-translate">
-      <div className="tr-editor-topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <Link to="/translate" className="tr-btn-ghost" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <FiArrowLeft /> Languages
-          </Link>
-          <h1 className="tr-editor-title">
-            {getLocaleFlag(locale) && (
-              <img src={getLocaleFlag(locale)!} alt="" className="tr-flag tr-flag-header" />
+    <div className="page page-translate page-translate-editor">
+      <header className="tr-ed-header">
+        <div className="tr-ed-header-inner">
+          <div className="tr-ed-header-left">
+            <Link to="/translate" className="tr-back-pill">
+              <FiArrowLeft />
+              <span>Languages</span>
+            </Link>
+            <div className="tr-ed-locale-id">
+              {localeFlag && <img src={localeFlag} alt="" className="tr-flag tr-flag-header" />}
+              <h1 className="tr-ed-title">{localeName || locale}</h1>
+              <span className="tr-locale-code">{locale}</span>
+            </div>
+          </div>
+
+          <div className="tr-ed-header-right">
+            {!loadingEntries && localeProgress.total > 0 && (
+              <div
+                className="tr-ed-completion"
+                title={`${localeProgress.translated} of ${localeProgress.total} strings translated`}
+              >
+                <strong>{localeProgress.pct}%</strong>
+                <span className="tr-stats-sep">·</span>
+                <span>{localeProgress.translated}/{localeProgress.total}</span>
+              </div>
             )}
-            {localeName || locale} <span className="tr-locale-code">({locale})</span>
-          </h1>
+            {personalStatsPill}
+            {user?.isAdmin && (
+              <button type="button" className="tr-btn-ghost tr-ed-icon-btn" onClick={handleExport} title="Export JSON">
+                <FiDownload />
+                <span className="tr-hide-sm">Export</span>
+              </button>
+            )}
+            <div className="tr-shortcuts-wrap">
+              <button
+                type="button"
+                className={`tr-btn-ghost tr-shortcuts-btn ${showShortcuts ? "active" : ""}`}
+                title="Keyboard shortcuts (?)"
+                aria-expanded={showShortcuts}
+                onClick={() => setShowShortcuts((v) => !v)}
+              >
+                ?
+              </button>
+              {showShortcuts && (
+                <div className="tr-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts">
+                  <div className="tr-shortcuts-head">
+                    <span>Keyboard Shortcuts</span>
+                    <button type="button" className="tr-shortcuts-close" onClick={() => setShowShortcuts(false)} aria-label="Close">
+                      <FiX />
+                    </button>
+                  </div>
+                  <div className="tr-shortcuts-list">
+                    <div className="tr-shortcut-row">
+                      <span>Submit &amp; next</span>
+                      <kbd>{MOD_LABEL} + Enter</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Next / previous string</span>
+                      <kbd>{ALT_LABEL} + ↓ / ↑</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Next untranslated</span>
+                      <kbd>{ALT_LABEL} + Shift + ↓</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Generate AI suggestion</span>
+                      <kbd>{ALT_LABEL} + G</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Apply AI suggestion</span>
+                      <kbd>{ALT_LABEL} + A</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Copy English source</span>
+                      <kbd>{ALT_LABEL} + C</kbd>
+                    </div>
+                    <div className="tr-shortcut-row">
+                      <span>Toggle this menu</span>
+                      <kbd>?</kbd>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="tr-ed-auth">{authControls}</div>
+          </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          {personalStatsPill}
-          {user?.isAdmin && (
-            <button type="button" className="tr-btn-ghost" onClick={handleExport} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <FiDownload /> Export JSON
+        <div
+          className="tr-ed-progress-bar"
+          role="progressbar"
+          aria-valuenow={localeProgress.pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div className="tr-ed-progress-fill" style={{ width: `${localeProgress.pct}%` }} />
+        </div>
+      </header>
+
+      <div className="tr-filter-bar">
+        <div className="tr-filter-search">
+          <FiSearch />
+          <input
+            type="text"
+            placeholder="Search keys or English text..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="tr-filter-clear" onClick={() => setSearch("")} aria-label="Clear search">
+              <FiX />
             </button>
           )}
-          {authControls}
         </div>
-      </div>
 
-      {!loadingEntries && localeProgress.total > 0 && (
-        <div className="tr-editor-progress" title={`${localeProgress.translated} of ${localeProgress.total} strings translated`}>
-          <div className="tr-editor-progress-track">
-            <div className="tr-editor-progress-fill" style={{ width: `${localeProgress.pct}%` }} />
-          </div>
-          <span className="tr-editor-progress-label">
-            <strong>{localeProgress.pct}%</strong> ({localeProgress.translated} / {localeProgress.total})
-          </span>
+        <div className="tr-segmented" role="tablist" aria-label="Filter by status">
+          {(
+            [
+              { id: "all", label: "All" },
+              { id: "missing", label: "Missing" },
+              { id: "pending", label: "Pending" },
+              { id: "translated", label: "Approved" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab.id}
+              className={`tr-seg-btn ${statusFilter === tab.id ? "active" : ""}`}
+              onClick={() => setStatusFilter(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      <div className="tr-toolbar">
-        <input
-          type="text"
-          className="tr-input"
-          placeholder="Search keys or English text..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select className="tr-select" value={nsFilter} onChange={(e) => setNsFilter(e.target.value)}>
+        <select
+          className="tr-select tr-filter-select"
+          value={nsFilter}
+          onChange={(e) => setNsFilter(e.target.value)}
+          aria-label="Filter by section"
+        >
           <option value="all">All sections</option>
           {namespaces.map((ns) => (
             <option key={ns} value={ns}>{formatNamespace(ns)}</option>
           ))}
         </select>
-        <select className="tr-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}>
-          <option value="all">All statuses</option>
-          <option value="missing">Untranslated</option>
-          <option value="pending">Pending review</option>
-          <option value="translated">Translated</option>
-        </select>
-        <span style={{ fontSize: "0.82rem", color: "#9ca3af" }}>
-          {filteredEntries.length} / {entries.length} strings
+
+        <span className="tr-filter-count">
+          {filteredEntries.length} / {entries.length}
         </span>
-        <div className="tr-shortcuts-wrap">
-          <button
-            type="button"
-            className={`tr-btn-ghost tr-shortcuts-btn ${showShortcuts ? "active" : ""}`}
-            title="Keyboard shortcuts (?)"
-            aria-expanded={showShortcuts}
-            onClick={() => setShowShortcuts((v) => !v)}
-          >
-            ?
-          </button>
-          {showShortcuts && (
-            <div className="tr-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts">
-              <div className="tr-shortcuts-head">
-                <span>Keyboard Shortcuts</span>
-                <button type="button" className="tr-shortcuts-close" onClick={() => setShowShortcuts(false)} aria-label="Close">
-                  <FiX />
-                </button>
-              </div>
-              <div className="tr-shortcuts-list">
-                <div className="tr-shortcut-row">
-                  <span>Submit &amp; next</span>
-                  <kbd>{MOD_LABEL} + Enter</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Next / previous string</span>
-                  <kbd>{ALT_LABEL} + ↓ / ↑</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Next untranslated</span>
-                  <kbd>{ALT_LABEL} + Shift + ↓</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Generate AI suggestion</span>
-                  <kbd>{ALT_LABEL} + G</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Apply AI suggestion</span>
-                  <kbd>{ALT_LABEL} + A</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Copy English source</span>
-                  <kbd>{ALT_LABEL} + C</kbd>
-                </div>
-                <div className="tr-shortcut-row">
-                  <span>Toggle this menu</span>
-                  <kbd>?</kbd>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
 
       {loadingEntries ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <Skeleton height="48px" />
-          <Skeleton height="360px" />
+          <Skeleton height="420px" />
         </div>
       ) : (
-        <div className="tr-workspace">
-          <div className="tr-list-col">
+        <div className={`tr-workspace tr-mobile-${mobileView}`}>
+          <aside className="tr-list-col" aria-label="Translation strings">
             <div className="tr-list">
               {filteredEntries.length === 0 ? (
                 <div className="tr-empty-state">
@@ -1124,12 +1170,16 @@ export default function Translate() {
                 pagedEntries.map((e) => {
                   const id = `${e.namespace}::${e.key}`;
                   const st = getEntryStatus(e);
+                  const isActive = activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id;
                   return (
                     <button
                       key={id}
                       type="button"
-                      className={`tr-list-item ${activeEntry && `${activeEntry.namespace}::${activeEntry.key}` === id ? "active" : ""}`}
-                      onClick={() => selectEntry(e)}
+                      className={`tr-list-item ${isActive ? "active" : ""}`}
+                      onClick={() => {
+                        selectEntry(e);
+                        setMobileView("editor");
+                      }}
                     >
                       <div className="tr-list-top">
                         <span className={`tr-status-dot ${st}`} />
@@ -1148,18 +1198,18 @@ export default function Translate() {
               <div className="tr-pagination">
                 <button
                   type="button"
-                  className="tr-btn-ghost"
+                  className="tr-btn-ghost tr-page-btn"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
                   <FiChevronLeft /> Prev
                 </button>
-                <span>
-                  Page {safePage} / {totalPages}
+                <span className="tr-page-info">
+                  {safePage} / {totalPages}
                 </span>
                 <button
                   type="button"
-                  className="tr-btn-ghost"
+                  className="tr-btn-ghost tr-page-btn"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 >
@@ -1167,21 +1217,29 @@ export default function Translate() {
                 </button>
               </div>
             )}
-          </div>
+          </aside>
 
           {activeEntry ? (
-            <div className="tr-editor-pane">
+            <section className="tr-editor-pane" aria-label="Translation editor">
               <div className="tr-pane-head">
                 <div className="tr-pane-ident">
+                  <button
+                    type="button"
+                    className="tr-btn-ghost tr-mobile-back"
+                    onClick={() => setMobileView("list")}
+                  >
+                    <FiArrowLeft /> Strings
+                  </button>
                   <span className={`tr-status-dot ${getEntryStatus(activeEntry)}`} />
                   <span className="tr-ns-badge tr-ns-badge-lg">{formatNamespace(activeEntry.namespace)}</span>
                   <span className="tr-pane-raw-key">{activeEntry.key}</span>
                 </div>
-                <div className="tr-pane-nav">
+                <div className="tr-pane-stepper">
                   <button
                     type="button"
-                    className="tr-btn-ghost"
+                    className="tr-stepper-btn"
                     title={`Previous string (${ALT_LABEL}+↑)`}
+                    aria-label="Previous string"
                     disabled={activeFilteredIdx <= 0}
                     onClick={() => {
                       if (activeFilteredIdx > 0) selectEntryAt(activeFilteredIdx - 1, true);
@@ -1189,10 +1247,14 @@ export default function Translate() {
                   >
                     <FiChevronLeft />
                   </button>
+                  <span className="tr-stepper-count">
+                    {activeFilteredIdx >= 0 ? activeFilteredIdx + 1 : 0} / {filteredEntries.length}
+                  </span>
                   <button
                     type="button"
-                    className="tr-btn-ghost"
+                    className="tr-stepper-btn"
                     title={`Next string (${ALT_LABEL}+↓)`}
+                    aria-label="Next string"
                     disabled={activeFilteredIdx < 0 || activeFilteredIdx >= filteredEntries.length - 1}
                     onClick={() => {
                       if (activeFilteredIdx >= 0 && activeFilteredIdx < filteredEntries.length - 1) {
@@ -1205,57 +1267,54 @@ export default function Translate() {
                 </div>
               </div>
 
-              <div>
+              <div className="tr-source-block">
                 <div className="tr-field-head">
                   <span>English (Source)</span>
                   <button
                     type="button"
-                    className="tr-btn-ghost"
-                    style={{ padding: "3px 8px", fontSize: "0.74rem", display: "inline-flex", alignItems: "center", gap: 4 }}
+                    className="tr-copy-btn"
                     onClick={() => setDraft(activeEntry.en)}
                     disabled={!user}
+                    title={`Copy English source (${ALT_LABEL}+C)`}
                   >
-                    <FiCopy /> Copy to draft
+                    <FiCopy /> Copy
                   </button>
                 </div>
                 <div className="tr-source-box">{activeEntry.en}</div>
+                {placeholderCheck.required.length > 0 && (
+                  <div className="tr-source-chips">
+                    <span className="tr-chips-label">Placeholders:</span>
+                    <div className="tr-chips">
+                      {placeholderCheck.required.map((ph) => {
+                        const isPresent = placeholderCheck.present.has(ph);
+                        return (
+                          <button
+                            key={ph}
+                            type="button"
+                            className={`tr-chip ${isPresent ? "is-present" : "is-missing"}`}
+                            title={isPresent ? "Present in draft" : "Missing from draft (click to insert)"}
+                            onClick={() => insertPlaceholder(ph)}
+                          >
+                            {ph}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {placeholderCheck.required.length > 0 && (
-                <div>
-                  <div className="tr-field-head">
-                    <span>Required Placeholders (click to insert)</span>
-                  </div>
-                  <div className="tr-chips">
-                    {placeholderCheck.required.map((ph) => {
-                      const isPresent = placeholderCheck.present.has(ph);
-                      return (
-                        <button
-                          key={ph}
-                          type="button"
-                          className={`tr-chip ${isPresent ? "is-present" : "is-missing"}`}
-                          title={isPresent ? "Present in draft" : "Missing from draft (click to insert)"}
-                          onClick={() => insertPlaceholder(ph)}
-                        >
-                          {ph}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <div className="tr-field-head">
+              <div className="tr-composer">
+                <div className="tr-composer-head">
                   <span>{localeName || locale} Translation</span>
                   <span
                     className={
                       draft.length > activeEntry.en.length * 1.5 && activeEntry.en.length >= 8
-                        ? "tr-char-warn"
-                        : undefined
+                        ? "tr-char-count tr-char-warn"
+                        : "tr-char-count"
                     }
                   >
-                    {draft.length} / {activeEntry.en.length} chars
+                    {draft.length} / {activeEntry.en.length}
                   </span>
                 </div>
                 <textarea
@@ -1266,112 +1325,109 @@ export default function Translate() {
                   onChange={(e) => setDraft(e.target.value)}
                   disabled={!user}
                 />
+
+                {hasPlaceholderError && (
+                  <div className="tr-ph-warning" role="alert">
+                    {placeholderCheck.missing.length > 0 && (
+                      <div>
+                        <strong>Missing placeholders:</strong> {placeholderCheck.missing.join(", ")}
+                      </div>
+                    )}
+                    {placeholderCheck.extra.length > 0 && (
+                      <div>
+                        <strong>Unknown placeholders:</strong> {placeholderCheck.extra.join(", ")}
+                      </div>
+                    )}
+                    {placeholderCheck.hasUnclosedBraces && (
+                      <div>
+                        <strong>Unclosed braces:</strong> Check that every <code>{"{{"}</code> has a matching <code>{"}}"}</code>.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="tr-composer-foot">
+                  <div className="tr-composer-foot-left">
+                    <button
+                      type="button"
+                      className="tr-btn-ghost tr-ai-gen-btn"
+                      disabled={!user || aiLoading}
+                      onClick={handleAiSuggest}
+                      title={`Generate AI suggestion (${ALT_LABEL}+G)`}
+                    >
+                      <FiZap />
+                      <span>{aiLoading ? "Generating..." : "Generate AI"}</span>
+                      <kbd className="tr-hint-kbd">{ALT_LABEL}G</kbd>
+                    </button>
+                    {feedback && (
+                      <span className={feedback.type === "error" ? "tr-error" : "tr-success"}>
+                        {feedback.text}
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="tr-btn-accent tr-submit-btn"
+                    disabled={!user || !draft.trim() || submitting || hasPlaceholderError}
+                    onClick={() => handleSubmit(false)}
+                  >
+                    <FiSend />
+                    <span>{submitting ? "Submitting..." : "Submit Translation"}</span>
+                    <kbd className="tr-btn-kbd">{MOD_LABEL}↵</kbd>
+                  </button>
+                </div>
               </div>
 
-              {hasPlaceholderError && (
-                <div className="tr-ph-warning" role="alert">
-                  {placeholderCheck.missing.length > 0 && (
-                    <div>
-                      <strong>Missing placeholders:</strong> {placeholderCheck.missing.join(", ")}
+              {(aiLoading || aiSuggestion) && (
+                <div className="tr-ai-section">
+                  {aiLoading ? (
+                    <div className="tr-ai-card tr-ai-card-loading" aria-busy="true">
+                      <div className="tr-ai-shimmer tr-ai-shimmer-line" />
+                      <div className="tr-ai-shimmer tr-ai-shimmer-line short" />
                     </div>
-                  )}
-                  {placeholderCheck.extra.length > 0 && (
-                    <div>
-                      <strong>Unknown placeholders:</strong> {placeholderCheck.extra.join(", ")}
+                  ) : aiSuggestion ? (
+                    <div className="tr-ai-card">
+                      <div
+                        className="tr-ai-card-text"
+                        title="Click to use this suggestion"
+                        onClick={() => setDraft(aiSuggestion.text)}
+                      >
+                        {aiSuggestion.text}
+                      </div>
+                      <div className="tr-ai-card-foot">
+                        <span className="tr-ai-provider">
+                          <FiZap />
+                          {aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}
+                        </span>
+                        <button
+                          type="button"
+                          className="tr-btn-ghost tr-ai-use-btn"
+                          onClick={() => setDraft(aiSuggestion.text)}
+                        >
+                          <span>Use</span>
+                          <kbd className="tr-hint-kbd">{ALT_LABEL}A</kbd>
+                        </button>
+                      </div>
                     </div>
-                  )}
-                  {placeholderCheck.hasUnclosedBraces && (
-                    <div>
-                      <strong>Unclosed braces:</strong> Check that every <code>{"{{"}</code> has a matching <code>{"}}"}</code>.
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               )}
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-                <div>
-                  {feedback && (
-                    <span className={feedback.type === "error" ? "tr-error" : "tr-success"}>
-                      {feedback.text}
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="tr-btn-accent"
-                  disabled={!user || !draft.trim() || submitting || hasPlaceholderError}
-                  onClick={() => handleSubmit(false)}
-                >
-                  <FiSend />
-                  <span>{submitting ? "Submitting..." : "Submit Translation"}</span>
-                  <kbd className="tr-btn-kbd">{MOD_LABEL}+Enter</kbd>
-                </button>
-              </div>
-
-              <div className="tr-ai-panel">
-                <div className="tr-ai-panel-head">
-                  <span>TM &amp; AI Suggestions</span>
-                  <button
-                    type="button"
-                    className="tr-btn-ghost tr-ai-gen-btn"
-                    disabled={!user || aiLoading}
-                    onClick={handleAiSuggest}
-                  >
-                    <FiZap />
-                    <span>{aiLoading ? "Generating..." : "Generate AI Suggestion"}</span>
-                    <kbd className="tr-hint-kbd">{ALT_LABEL}+G</kbd>
-                  </button>
-                </div>
-
-                {aiLoading ? (
-                  <div className="tr-ai-card tr-ai-card-loading" aria-busy="true">
-                    <div className="tr-ai-shimmer tr-ai-shimmer-line" />
-                    <div className="tr-ai-shimmer tr-ai-shimmer-line short" />
-                  </div>
-                ) : aiSuggestion ? (
-                  <div className="tr-ai-card">
-                    <div
-                      className="tr-ai-card-text"
-                      title="Click to use this suggestion"
-                      onClick={() => setDraft(aiSuggestion.text)}
-                    >
-                      {aiSuggestion.text}
-                    </div>
-                    <div className="tr-ai-card-foot">
-                      <span>{aiSuggestion.provider}{aiSuggestion.model ? ` · ${aiSuggestion.model}` : ""}</span>
-                      <button
-                        type="button"
-                        className="tr-btn-ghost tr-ai-use-btn"
-                        onClick={() => setDraft(aiSuggestion.text)}
-                      >
-                        <span>Use</span>
-                        <kbd className="tr-hint-kbd">{ALT_LABEL}+A</kbd>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ fontSize: "0.82rem", color: "#6b7280" }}>
-                    {user
-                      ? "Click Generate AI Suggestion to get a context-aware draft powered by AMVerge Translation Memory."
-                      : "Sign in with Discord to generate AI translation suggestions."}
-                  </div>
-                )}
-              </div>
-
               {activeEntry.suggestions.length > 0 && (
                 <div className="tr-suggestions">
-                  <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#d1d5db" }}>
-                    Community Suggestions ({activeEntry.suggestions.length})
+                  <div className="tr-suggestions-head">
+                    Existing Suggestions ({activeEntry.suggestions.length})
                   </div>
                   {activeEntry.suggestions.map((sug) => (
                     <div key={sug.id} className="tr-sug-card">
-                      <div style={{ whiteSpace: "pre-wrap", fontSize: "0.9rem" }}>{sug.value}</div>
+                      <div className="tr-sug-value">{sug.value}</div>
                       <div className="tr-sug-meta">
                         <span>
-                          {sug.authorName} · <strong>{sug.status}</strong>
+                          {sug.authorName} · <strong className={`tr-sug-status ${sug.status}`}>{sug.status}</strong>
                         </span>
                         {user?.isAdmin && sug.status === "pending" && (
-                          <div style={{ display: "flex", gap: 6 }}>
+                          <div className="tr-sug-actions">
                             <button type="button" className="tr-btn-ghost" onClick={() => handleReview(sug.id, "approved")} title="Approve">
                               <FiCheck /> Approve
                             </button>
@@ -1385,9 +1441,9 @@ export default function Translate() {
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           ) : (
-            <div className="tr-editor-pane tr-empty-pane">
+            <section className="tr-editor-pane tr-empty-pane">
               {filteredEntries.length === 0 ? (
                 <div className="tr-empty-state">
                   {statusFilter === "missing" ? (
@@ -1409,7 +1465,7 @@ export default function Translate() {
               ) : (
                 "Select a string on the left to translate."
               )}
-            </div>
+            </section>
           )}
         </div>
       )}
