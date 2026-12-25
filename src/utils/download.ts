@@ -107,9 +107,19 @@ export async function recordDownloadIncrement(): Promise<number> {
     return writeCachedCount(readCachedCount() + 1);
 }
 
+export function isMacOS(): boolean {
+    if (typeof navigator === "undefined") return false;
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const platform = nav.userAgentData?.platform || navigator.platform || "";
+    return /mac/i.test(platform) || /macintosh|mac os x/i.test(navigator.userAgent || "");
+}
+
 export async function getDownloadUrl(target: DownloadTarget): Promise<string | null> {
     if (target === "extension") {
         const { release, exe, zxp } = await fetchLatestExtensionRelease();
+        if (isMacOS()) {
+            return zxp?.browser_download_url ?? release.html_url ?? null;
+        }
         return (exe ?? zxp)?.browser_download_url ?? release.html_url ?? null;
     }
 
