@@ -6,6 +6,7 @@ import DownloadDropdown from "./DownloadDropdown";
 const pages = [
     { to: "/", label: "Home", end: true },
     { to: "/features", label: "Features" },
+    { to: "/mobile", label: "Mobile" },
     { to: "/cli", label: "CLI" },
     { to: "/extension", label: "AE Extension" },
     { to: "/faq", label: "FAQ" },

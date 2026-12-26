@@ -26,6 +26,7 @@ export default function Footer() {
                 <div className="footer-col">
                     <h4>Product</h4>
                     <Link to="/features">Features</Link>
+                    <Link to="/mobile">Mobile</Link>
                     <Link to="/changelog">Changelog</Link>
                 </div>
 
