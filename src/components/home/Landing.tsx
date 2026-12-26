@@ -108,8 +108,9 @@ export default function Landing() {
           muted
           loop
           playsInline
-          preload="auto"
-          controls
+          preload="metadata"
+          aria-hidden="true"
+          tabIndex={-1}
         >
           <source src="/clips/AMVerge-Video.mp4" type="video/mp4" />
         </video>

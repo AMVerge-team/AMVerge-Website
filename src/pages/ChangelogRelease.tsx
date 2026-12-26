@@ -73,9 +73,17 @@ function DownloadCard({ asset }: { asset: GithubAsset }) {
 
 export default function ChangelogRelease() {
     const { tag } = useParams<{ tag: string }>();
-    const [release, setRelease] = useState<GithubRelease | null>(null);
-    const [sharedNotes, setSharedNotes] = useState<string | null>(null);
-    const [error, setError] = useState(false);
+    const [loaded, setLoaded] = useState<{
+        tag: string | undefined;
+        release: GithubRelease | null;
+        sharedNotes: string | null;
+        error: boolean;
+    }>({ tag: undefined, release: null, sharedNotes: null, error: false });
+
+    const isCurrent = loaded.tag === tag;
+    const release = isCurrent ? loaded.release : null;
+    const sharedNotes = isCurrent ? loaded.sharedNotes : null;
+    const error = isCurrent ? loaded.error : false;
 
     useSEO({
         title: release ? `Release ${release.tag_name}` : "Release",
@@ -85,17 +93,37 @@ export default function ChangelogRelease() {
     useEffect(() => {
         if (!tag) return;
         let cancelled = false;
-        setSharedNotes(null);
         fetchReleaseByTag(tag)
             .then((rel) => {
-                if (!cancelled) setRelease(rel);
+                if (!cancelled) {
+                    setLoaded((prev) => ({
+                        tag,
+                        release: rel,
+                        sharedNotes: prev.tag === tag ? prev.sharedNotes : null,
+                        error: false,
+                    }));
+                }
             })
             .catch(() => {
-                if (!cancelled) setError(true);
+                if (!cancelled) {
+                    setLoaded((prev) => ({
+                        tag,
+                        release: null,
+                        sharedNotes: prev.tag === tag ? prev.sharedNotes : null,
+                        error: true,
+                    }));
+                }
             });
         fetchSharedChangelogNotes(tag)
             .then((md) => {
-                if (!cancelled && md) setSharedNotes(md);
+                if (!cancelled && md) {
+                    setLoaded((prev) => ({
+                        tag,
+                        release: prev.tag === tag ? prev.release : null,
+                        sharedNotes: md,
+                        error: prev.tag === tag ? prev.error : false,
+                    }));
+                }
             })
             .catch(() => {});
         return () => {
@@ -103,15 +131,13 @@ export default function ChangelogRelease() {
         };
     }, [tag]);
 
-    if (error || (!release && tag)) {
+    if (error || !tag) {
         return (
             <div className="page">
                 <Link to="/changelog" className="changelog-back">
                     <FiArrowLeft /> Changelog
                 </Link>
-                <p className="page-muted">
-                    {error ? "Release not found." : "Loading..."}
-                </p>
+                <p className="page-muted">Release not found.</p>
             </div>
         );
     }

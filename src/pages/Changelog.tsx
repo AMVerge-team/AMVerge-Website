@@ -11,8 +11,23 @@ function getExcerpt(body: string | null) {
     if (!body) return null;
     for (const rawLine of body.trim().split("\n")) {
         const line = rawLine.trim();
-        if (!line || line.startsWith("#") || /^[-*_]{3,}$/.test(line)) continue;
-        const clean = line.replace(/^[-*]\s+/, "").replace(/\*\*/g, "");
+        if (
+            !line ||
+            line.startsWith("#") ||
+            line.startsWith("|") ||
+            line.startsWith("<") ||
+            line.startsWith("![") ||
+            line.startsWith("[![") ||
+            /^[-*_]{3,}$/.test(line)
+        ) {
+            continue;
+        }
+        const clean = line
+            .replace(/^[-*]\s+/, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/[`*_~]/g, "")
+            .trim();
+        if (!clean) continue;
         if (clean.length <= 80) return clean;
         return clean.slice(0, 80) + "...";
     }

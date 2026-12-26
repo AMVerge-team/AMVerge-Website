@@ -5,7 +5,7 @@ import {
     fetchLatestExtensionRelease,
     fetchLatestRelease,
 } from "../../services/github";
-import { downloadTarget, type DownloadTarget } from "../../utils/download";
+import { downloadTarget, isMacOS, type DownloadTarget } from "../../utils/download";
 
 type Props = {
     buttonClassName: string;
@@ -178,7 +178,9 @@ export default function DownloadDropdown({
                         <span className="dl-item-icon"><FiLayers aria-hidden="true" /></span>
                         <span className="dl-item-text">
                             <span className="dl-item-title">AE Extension</span>
-                            <span className="dl-item-sub">Universal AE 2018+</span>
+                            <span className="dl-item-sub">
+                                {isMacOS() ? "Universal AE 2018+ (.zxp)" : "Universal AE 2018+ (.exe)"}
+                            </span>
                         </span>
                         {extTag && <span className="dl-item-tag">{extTag}</span>}
                     </button>

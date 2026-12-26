@@ -15,6 +15,16 @@ import FAQ from './pages/FAQ.tsx'
 import Translate from './pages/Translate.tsx'
 import NotFound from './pages/NotFound.tsx'
 
+// Sync saved accent hue before first render so routes without Navbar (e.g. /docs) share the site accent
+try {
+  const cachedHue = localStorage.getItem('accent-hue')
+  const parsedHue = cachedHue !== null && cachedHue.trim() !== '' ? Number(cachedHue) : 120
+  const hue = Number.isFinite(parsedHue) ? Math.min(360, Math.max(0, parsedHue)) : 120
+  document.documentElement.style.setProperty('--accent', `hsl(${hue}, 100%, 50%)`)
+} catch {
+  // ignore storage access errors; CSS default in index.css is AMVerge green
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

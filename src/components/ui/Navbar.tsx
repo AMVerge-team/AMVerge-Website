@@ -20,9 +20,14 @@ export default function Navbar() {
 
     const [scrolled, setScrolled] = useState(false);
     const [hue, setHue] = useState(() => {
-    const cached = localStorage.getItem("accent-hue");
-    return cached ? Number(cached) : 120;
-});
+        try {
+            const cached = localStorage.getItem("accent-hue");
+            const parsed = cached !== null && cached.trim() !== "" ? Number(cached) : 120;
+            return Number.isFinite(parsed) ? Math.min(360, Math.max(0, parsed)) : 120;
+        } catch {
+            return 120;
+        }
+    });
     const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
