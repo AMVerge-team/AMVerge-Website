@@ -7,6 +7,7 @@ import Landing from "./components/home/Landing.tsx"
 import Explanation from "./components/home/Explanation.tsx"
 import Navbar from "./components/ui/Navbar.tsx"
 import SceneScoutDemo from "./components/home/SceneScoutDemo.tsx"
+import MobileShowcase from "./components/home/MobileShowcase.tsx"
 import Contributors from "./components/home/Contributors.tsx"
 import Footer from "./components/ui/Footer.tsx"
 import SectionDivider from "./components/ui/SectionDivider.tsx"
@@ -37,6 +38,8 @@ function App() {
         <Explanation />
         <SectionDivider />
         <SceneScoutDemo />
+        <SectionDivider />
+        <MobileShowcase />
         <SectionDivider />
         <CTA />
         <SectionDivider />
