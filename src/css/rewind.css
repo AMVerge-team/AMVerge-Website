@@ -1324,3 +1324,103 @@
 .rewind-bento-sub {
     margin-top: 4px;
 }
+
+/* ---- Founder Tribute Section (Thank You, Crptk) ---- */
+.rewind-founder-card {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 28px;
+    padding: 28px;
+    background: #000000;
+    border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 42%, transparent);
+    border-radius: 10px;
+    align-items: start;
+}
+
+.rewind-founder-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    padding-right: 24px;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rewind-founder-avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 60%, transparent);
+    object-fit: cover;
+    display: block;
+}
+
+.rewind-founder-id {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.rewind-founder-id .rewind-hof-role-pill {
+    align-self: center;
+}
+
+.rewind-founder-name {
+    font-family: 'Jersey 10', system-ui, sans-serif;
+    font-size: 26px;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.rewind-founder-stats {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: #71717a;
+}
+
+.rewind-founder-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.rewind-founder-note,
+.rewind-founder-signoff {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #d4d4d8;
+}
+
+.rewind-founder-signoff {
+    color: #a1a1aa;
+}
+
+.rewind-founder-quote {
+    margin: 2px 0;
+    padding: 10px 16px;
+    border-left: 2px solid var(--accent, #22c55e);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 14px;
+    line-height: 1.6;
+    color: #e4e4e7;
+    font-style: italic;
+}
+
+@media (max-width: 780px) {
+    .rewind-founder-card {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 20px;
+    }
+
+    .rewind-founder-left {
+        padding-right: 0;
+        padding-bottom: 18px;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+}

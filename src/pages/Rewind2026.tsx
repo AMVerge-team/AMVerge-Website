@@ -767,6 +767,69 @@ export default function Rewind2026() {
                 </div>
             </section>
 
+            {/* Section 4.5: Founder Tribute — Thank You, Crptk */}
+            <section
+                className="rewind-section"
+                aria-labelledby="rewind-founder-heading"
+            >
+                <div className="rewind-container">
+                    <div className="rewind-section-head">
+                        <h2 id="rewind-founder-heading" className="rewind-section-title">
+                            Thank You, Crptk
+                        </h2>
+                        <span className="rewind-section-tag">FOUNDER · 2025 - 2026</span>
+                    </div>
+
+                    <div className="rewind-founder-card">
+                        <div className="rewind-founder-left">
+                            <a
+                                href="https://github.com/crptk"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rewind-founder-avatar-link"
+                            >
+                                <img
+                                    src="https://github.com/crptk.png?size=160"
+                                    alt="Crptk (Reece)"
+                                    width={88}
+                                    height={88}
+                                    loading="lazy"
+                                    className="rewind-founder-avatar"
+                                />
+                            </a>
+                            <div className="rewind-founder-id">
+                                <span className="rewind-founder-name">Crptk (Reece)</span>
+                                <span className="rewind-hof-role-pill">Founder</span>
+                                <span className="rewind-founder-stats">
+                                    994 commits · v0.1.0 to v2.5.0
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="rewind-founder-right">
+                            <p className="rewind-founder-note">
+                                None of this would exist without Crptk. What started as a personal
+                                tool to fix his own editing workflow became something tens of
+                                thousands of editors rely on every day. From the very first v0.1.0
+                                build all the way through v2.5.0, he kept AMVerge free, fast, and
+                                focused on what editors actually need.
+                            </p>
+                            <blockquote className="rewind-founder-quote">
+                                "My vision for this app has always been to provide updates and
+                                changes in a way that I'd enjoy using it myself. This means no AI
+                                slop UI, functional code, a reliable architecture, and features I'd
+                                actually use."
+                            </blockquote>
+                            <p className="rewind-founder-signoff">
+                                Thank you for starting AMVerge, trusting the team with it, and
+                                setting the bar for everything that comes next. Best of luck with
+                                your CS career and future projects.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             {/* Section 5: 2026 Hall of Fame */}
             <section
                 className="rewind-section"
