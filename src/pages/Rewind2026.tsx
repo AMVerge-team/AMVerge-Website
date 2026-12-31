@@ -51,7 +51,7 @@ interface Person {
 }
 
 const STATS: StatItem[] = [
-    { id: "downloads", value: 66396, label: "Downloads", accent: true },
+    { id: "downloads", value: 16531, label: "Downloads", accent: true },
     { id: "commits", value: 2465, label: "Main Commits", sub: "4,200+ total" },
     { id: "releases", value: 48, label: "Releases" },
     { id: "repos", value: 7, label: "Projects" },
@@ -199,7 +199,7 @@ const CHAPTERS: Chapter[] = [
         timecode: "00:04:00:00",
         period: "Nov 2026",
         title: "The V2 Rewrite",
-        highlight: "13,348 DLs on v2.0.5",
+        highlight: "2,785 DLs on v2.0.5",
         milestones: [
             {
                 date: "Nov 6",
@@ -211,7 +211,7 @@ const CHAPTERS: Chapter[] = [
             },
             {
                 date: "Nov 19",
-                text: "v2.0.5 hits 13,348 downloads.",
+                text: "v2.0.5 hits 2,785 installer downloads.",
             },
             {
                 date: "Nov 20 - 30",
@@ -431,7 +431,7 @@ export default function Rewind2026() {
     useSEO({
         title: "2026 Rewind",
         description:
-            "66,396 downloads, 2,504 main commits, 48 releases across 8 repos. A look back at everything AMVerge shipped in 2026.",
+            "16,531 downloads, 48 releases, and 2,465 commits. A look back at everything AMVerge built in 2026.",
         url: "https://amverge.app/2026",
     });
 
@@ -538,7 +538,7 @@ export default function Rewind2026() {
                     </h1>
 
                     <p className="rewind-subtitle">
-                        Ten months, 48 releases, and 66,396 downloads. From our first v0.1.0
+                        Ten months, 48 releases, and 16,531 downloads. From our first v0.1.0
                         release to v2.5.0 and our editor extensions. Built by editors, for
                         editors.
                     </p>
