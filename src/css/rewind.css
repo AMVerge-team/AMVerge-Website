@@ -1,0 +1,1326 @@
+@import url('https://fonts.googleapis.com/css2?family=Jersey+10&display=swap');
+
+.rewind-page {
+  --rw-bg: #000000;
+  --rw-surface: rgba(255, 255, 255, 0.02);
+  --rw-surface-hover: rgba(255, 255, 255, 0.04);
+  --rw-hairline: rgba(255, 255, 255, 0.1);
+  --rw-hairline-strong: rgba(255, 255, 255, 0.18);
+  --rw-accent: var(--accent, #22c55e);
+  --rw-accent-soft: color-mix(in srgb, var(--accent, #22c55e) 12%, transparent);
+  --rw-accent-border: color-mix(in srgb, var(--accent, #22c55e) 38%, transparent);
+  --rw-text: #f3f4f6;
+  --rw-muted: #9ca3af;
+  --rw-dim: #6b7280;
+  --rw-display: 'Jersey 10', system-ui, sans-serif;
+  --rw-mono: var(--mono, ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace);
+  --rw-body: var(--body-font, 'Segoe UI', system-ui, sans-serif);
+
+  background: var(--rw-bg);
+  color: var(--rw-text);
+  font-family: var(--rw-body);
+  text-align: left;
+  padding-bottom: 108px;
+  min-height: 100svh;
+}
+
+.rewind-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+/* ── Section 1: Centered AMVerge Hero ─────────────────────────────────── */
+.rewind-hero {
+  position: relative;
+  padding: clamp(104px, 11vw, 136px) 0 80px;
+  border-bottom: 1px solid var(--rw-hairline);
+}
+
+.rewind-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.rewind-hero-pills {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.rewind-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--rw-hairline-strong);
+  border-radius: 4px;
+  background: var(--rw-surface);
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rw-text);
+}
+
+.rewind-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rw-accent);
+  display: inline-block;
+}
+
+.rewind-timecode-pill {
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--rw-accent);
+  padding: 5px 12px;
+  border: 1px solid var(--rw-accent-border);
+  border-radius: 4px;
+  background: var(--rw-accent-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.rewind-title {
+  font-family: var(--rw-display);
+  font-size: clamp(4rem, 11vw, 7.5rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  margin: 0 0 20px;
+  text-transform: uppercase;
+}
+
+.rewind-title span {
+  color: var(--rw-accent);
+}
+
+.rewind-subtitle {
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.55;
+  color: var(--rw-muted);
+  max-width: 600px;
+  margin: 0 0 32px;
+}
+
+.rewind-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Shared Buttons & Section Headers ─────────────────────────────────── */
+.rewind-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 1px solid var(--rw-accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--rw-accent);
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.rewind-outline-btn:hover,
+.rewind-outline-btn:focus-visible {
+  background: var(--rw-accent);
+  color: #000000;
+  outline: none;
+}
+
+.rewind-outline-btn--muted {
+  border-color: var(--rw-hairline-strong);
+  color: var(--rw-text);
+}
+
+.rewind-outline-btn--muted:hover,
+.rewind-outline-btn--muted:focus-visible {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+.rewind-section {
+  padding: 72px 0;
+  border-bottom: 1px solid var(--rw-hairline);
+}
+
+.rewind-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.rewind-section-title {
+  font-family: var(--rw-display);
+  font-size: clamp(2.15rem, 4.5vw, 3.25rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.rewind-section-tag {
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rw-dim);
+}
+
+/* ── Section 2: 5-Stat Bento Strip ────────────────────────────────────── */
+.rewind-bento {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--rw-hairline);
+  border-left: 1px solid var(--rw-hairline);
+}
+
+.rewind-bento-cell {
+  padding: 26px 20px;
+  border-right: 1px solid var(--rw-hairline);
+  border-bottom: 1px solid var(--rw-hairline);
+  background: var(--rw-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rewind-bento-value {
+  font-family: var(--rw-display);
+  font-size: clamp(2.4rem, 4vw, 3.35rem);
+  line-height: 0.95;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewind-bento-cell--accent .rewind-bento-value {
+  color: var(--rw-accent);
+}
+
+.rewind-bento-label {
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rw-muted);
+}
+
+.rewind-bento-sub {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-dim);
+  margin-top: 4px;
+}
+
+/* ── Section 3: The 2026 Ecosystem Tracks (NLE Multi-Track) ───────────── */
+.rewind-tracks-board {
+  border: 1px solid var(--rw-hairline);
+  background: var(--rw-surface);
+}
+
+.rewind-tracks-ruler {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--rw-hairline);
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rw-dim);
+}
+
+.rewind-tracks-ruler > span:last-child {
+  text-align: right;
+}
+
+.rewind-tracks-ruler-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewind-track-row {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rw-hairline);
+  transition: background 0.15s ease;
+}
+
+.rewind-track-row:last-child {
+  border-bottom: none;
+}
+
+.rewind-track-row:hover {
+  background: var(--rw-surface-hover);
+}
+
+.rewind-track-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rewind-track-id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+  border: 1px solid var(--rw-hairline-strong);
+  border-radius: 3px;
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-accent);
+  background: rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+
+.rewind-track-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.rewind-track-repo {
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rewind-track-role {
+  font-size: 12px;
+  color: var(--rw-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rewind-track-lane {
+  position: relative;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.rewind-track-clip {
+  height: 100%;
+  background: var(--rw-accent-soft);
+  border-right: 2px solid var(--rw-accent);
+  border-left: 2px solid var(--rw-accent);
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.rewind-track-clip.is-primary {
+  background: color-mix(in srgb, var(--accent, #22c55e) 22%, transparent);
+}
+
+.rewind-track-clip-label {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rewind-track-count {
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  color: #ffffff;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Section 4: Chronological NLE Chapters ────────────────────────────── */
+.rewind-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rw-hairline);
+}
+
+.rewind-chapter {
+  display: grid;
+  grid-template-columns: 150px 36px minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 36px 0;
+  border-bottom: 1px solid var(--rw-hairline);
+  scroll-margin-top: 96px;
+}
+
+.rewind-chapter-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.rewind-chapter-num {
+  font-family: var(--rw-display);
+  font-size: 2.25rem;
+  line-height: 0.9;
+  color: var(--rw-accent);
+}
+
+.rewind-chapter-tc {
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  color: var(--rw-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.rewind-chapter-axis {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+
+.rewind-chapter-axis::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -36px;
+  left: 50%;
+  width: 1px;
+  background: var(--rw-hairline);
+  transform: translateX(-50%);
+}
+
+.rewind-chapter:last-child .rewind-chapter-axis::before {
+  bottom: 0;
+}
+
+.rewind-keyframe {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  background: var(--rw-bg);
+  border: 2px solid var(--rw-accent);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  transition: background 0.16s ease;
+}
+
+.rewind-chapter.is-active .rewind-keyframe {
+  background: var(--rw-accent);
+}
+
+.rewind-chapter-body {
+  min-width: 0;
+}
+
+.rewind-chapter-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.rewind-chapter-period {
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rw-accent);
+}
+
+.rewind-chapter-highlight {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--rw-text);
+  padding: 2px 8px;
+  border: 1px solid var(--rw-accent-border);
+  border-radius: 3px;
+  background: var(--rw-accent-soft);
+}
+
+.rewind-chapter-title {
+  font-family: var(--rw-display);
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1;
+  color: #ffffff;
+  margin: 0 0 18px;
+  letter-spacing: 0.02em;
+}
+
+.rewind-milestones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.rewind-milestone {
+  padding: 14px 16px;
+  border: 1px solid var(--rw-hairline);
+  background: var(--rw-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rewind-milestone-date {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rw-dim);
+}
+
+.rewind-milestone-text {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--rw-text);
+}
+
+.rewind-shipped-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.rewind-shipped-label {
+  font-family: var(--rw-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--rw-accent);
+  padding-right: 4px;
+}
+
+.rewind-shipped-tag {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-muted);
+  padding: 2px 8px;
+  border: 1px solid var(--rw-hairline);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ── Section 5: Contributors & Translators Wall ───────────────────────── */
+.rewind-filters {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rewind-filter-pill {
+  padding: 7px 14px;
+  border: 1px solid var(--rw-hairline);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--rw-muted);
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.rewind-filter-pill:hover,
+.rewind-filter-pill:focus-visible {
+  border-color: var(--rw-hairline-strong);
+  color: #ffffff;
+  outline: none;
+}
+
+.rewind-filter-pill.is-active {
+  border-color: var(--rw-accent);
+  color: var(--rw-accent);
+  background: var(--rw-accent-soft);
+}
+
+.rewind-people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.rewind-person-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--rw-hairline);
+  background: var(--rw-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rewind-person-card:hover,
+.rewind-person-card:focus-visible {
+  border-color: var(--rw-accent);
+  background: var(--rw-surface-hover);
+  outline: none;
+}
+
+.rewind-person-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  border: 1px solid var(--rw-hairline);
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #111113;
+}
+
+.rewind-person-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rewind-person-handle {
+  font-family: var(--rw-mono);
+  font-size: 14px;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rewind-person-role {
+  font-size: 13px;
+  color: var(--rw-muted);
+}
+
+.rewind-person-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.rewind-person-stat {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-text);
+  border: 1px solid var(--rw-hairline-strong);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rewind-person-badge {
+  display: inline-block;
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-accent);
+  border: 1px solid var(--rw-accent-border);
+  background: var(--rw-accent-soft);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* ── Section 6: Locked 2027 Track + Share ─────────────────────────────── */
+.rewind-locked-card {
+  border: 1px solid var(--rw-hairline);
+  background: var(--rw-surface);
+  padding: 32px;
+}
+
+.rewind-locked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--rw-hairline);
+}
+
+.rewind-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rw-accent);
+  padding: 5px 10px;
+  border: 1px solid var(--rw-accent);
+  border-radius: 4px;
+}
+
+.rewind-locked-tc {
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  color: var(--rw-dim);
+}
+
+.rewind-locked-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.rewind-locked-pill {
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  color: var(--rw-muted);
+  padding: 8px 14px;
+  border: 1px dashed var(--rw-hairline-strong);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.02);
+  filter: blur(2px);
+  user-select: none;
+  transition: filter 0.2s ease, color 0.2s ease;
+}
+
+.rewind-locked-pill:hover {
+  filter: blur(0.4px);
+  color: var(--rw-text);
+}
+
+.rewind-share-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Sticky Bottom NLE Scrub Bar ──────────────────────────────────────── */
+.rewind-scrubbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.94);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--rw-hairline);
+}
+
+.rewind-scrubbar-progress {
+  position: relative;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  width: 100%;
+}
+
+.rewind-scrubbar-fill {
+  height: 100%;
+  background: var(--rw-accent);
+  transform-origin: left center;
+  transition: width 0.08s linear;
+}
+
+.rewind-scrubbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 9px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rewind-scrubbar-tc {
+  font-family: var(--rw-mono);
+  font-size: 13px;
+  color: var(--rw-accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 96px;
+}
+
+.rewind-scrubbar-markers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rewind-marker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--rw-hairline);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--rw-muted);
+  font-family: var(--rw-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.rewind-marker-btn:hover,
+.rewind-marker-btn:focus-visible {
+  border-color: var(--rw-hairline-strong);
+  color: #ffffff;
+  outline: none;
+}
+
+.rewind-marker-btn.is-active {
+  border-color: var(--rw-accent);
+  color: var(--rw-accent);
+  background: var(--rw-accent-soft);
+}
+
+.rewind-scrubbar-hint {
+  font-family: var(--rw-mono);
+  font-size: 11px;
+  color: var(--rw-dim);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rewind-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rw-hairline-strong);
+  border-radius: 3px;
+  color: var(--rw-text);
+  font-size: 11px;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .rewind-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rewind-bento-cell:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .rewind-tracks-ruler,
+  .rewind-track-row {
+    grid-template-columns: 200px minmax(0, 1fr) 72px;
+    gap: 12px;
+  }
+
+  .rewind-chapter {
+    grid-template-columns: 110px 28px minmax(0, 1fr);
+    gap: 0 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rewind-hero {
+    padding: 96px 0 60px;
+  }
+
+  .rewind-section {
+    padding: 52px 0;
+  }
+
+  .rewind-tracks-ruler {
+    display: none;
+  }
+
+  .rewind-track-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .rewind-track-lane {
+    grid-column: 1 / -1;
+    height: 22px;
+  }
+
+  .rewind-track-count {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rewind-chapter {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+
+  .rewind-chapter-rail {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+    padding-top: 0;
+  }
+
+  .rewind-chapter-axis {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding-top: 8px;
+  }
+
+  .rewind-chapter-body {
+    grid-column: 2;
+  }
+
+  .rewind-locked-card {
+    padding: 20px;
+  }
+
+  .rewind-scrubbar-inner {
+    padding: 9px 14px;
+  }
+
+  .rewind-scrubbar-hint {
+    display: none;
+  }
+
+  .rewind-marker-btn {
+    padding: 5px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewind-scrubbar-fill,
+  .rewind-outline-btn,
+  .rewind-keyframe,
+  .rewind-filter-pill,
+  .rewind-person-card,
+  .rewind-locked-pill,
+  .rewind-marker-btn,
+  .rewind-track-row {
+    transition: none;
+  }
+}
+
+/* ---- 2026 Hall of Fame ---- */
+.rewind-hof-featured {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.rewind-hof-lead-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    background: #000000;
+    border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 42%, transparent);
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+.rewind-hof-lead-card:hover {
+    border-color: var(--accent, #22c55e);
+    transform: translateY(-2px);
+}
+
+.rewind-hof-lead-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rewind-hof-lead-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 55%, transparent);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.rewind-hof-lead-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+
+.rewind-hof-role-pill {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 2px 8px;
+    border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 45%, transparent);
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--accent, #22c55e);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.rewind-person-card {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+}
+
+.rewind-person-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.rewind-hof-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #a1a1aa;
+}
+
+@media (max-width: 900px) {
+    .rewind-hof-featured {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---- Balanced 3-col Hall of Fame Grid ---- */
+.rewind-people-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+}
+
+.rewind-hof-role-pill,
+.rewind-person-stat,
+.rewind-person-badge {
+    white-space: nowrap !important;
+}
+
+.rewind-hof-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+    .rewind-people-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .rewind-people-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ---- Sleek NLE Ecosystem Tracks ---- */
+.rewind-track-row {
+    padding: 12px 18px !important;
+}
+
+.rewind-track-lane {
+    height: 10px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: none !important;
+    overflow: hidden;
+}
+
+.rewind-track-clip {
+    height: 100% !important;
+    border-radius: 999px !important;
+    border: none !important;
+}
+
+.rewind-track-count {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.rewind-track-pct {
+    font-size: 11px;
+    color: #71717a;
+    min-width: 30px;
+    text-align: right;
+}
+
+/* ---- Separate Compact Translators Row ---- */
+.rewind-translators-block {
+    margin-top: 24px;
+}
+
+.rewind-hof-subhead {
+    margin-bottom: 12px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rewind-translators-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.rewind-translator-card {
+    padding: 14px 16px !important;
+}
+
+@media (max-width: 960px) {
+    .rewind-translators-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .rewind-translators-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---- Full-width 2-card final row when 3n+2 items ---- */
+@media (min-width: 961px) {
+    .rewind-people-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+
+    .rewind-people-grid > .rewind-person-card {
+        grid-column: span 2;
+    }
+
+    .rewind-people-grid > .rewind-person-card:nth-last-child(2):nth-child(3n + 1),
+    .rewind-people-grid > .rewind-person-card:last-child:nth-child(3n + 2) {
+        grid-column: span 3;
+    }
+}
+
+/* ---- Clean Redacted 2027 Finale Card ---- */
+.rewind-locked-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.rewind-locked-title {
+    margin: 0;
+    font-family: 'Jersey 10', system-ui, sans-serif;
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+}
+
+.rewind-locked-sub {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #a1a1aa;
+    max-width: 540px;
+}
+
+.rewind-locked-tracks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.rewind-locked-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: #71717a;
+    user-select: none;
+}
+
+@media (max-width: 760px) {
+    .rewind-locked-tracks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* ---- Simple Natural 2027 Closing Section ---- */
+.rewind-closing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 56px 16px 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 14px;
+}
+
+.rewind-closing-title {
+    margin: 0;
+    font-family: 'Jersey 10', system-ui, sans-serif;
+    font-size: clamp(32px, 5vw, 48px);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    line-height: 1.05;
+}
+
+.rewind-closing-text {
+    margin: 0;
+    max-width: 520px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: #a1a1aa;
+}
+
+.rewind-closing-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.rewind-track-amv-badge {
+    width: 42px;
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #08080a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-family: 'Jersey 10', system-ui, sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding-top: 1px;
+    padding-left: 1px;
+}
+
+.rewind-track-header {
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+.rewind-track-meta {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px !important;
+}
+
+.rewind-track-repo {
+    line-height: 1.2 !important;
+}
+
+.rewind-track-role {
+    line-height: 1.2 !important;
+}
+
+/* ---- Homepage-consistent Pill Buttons (matches .download-btn) ---- */
+.rewind-outline-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    font-family: 'Jersey 10', system-ui, sans-serif !important;
+    font-size: 20px !important;
+    letter-spacing: 0.03em !important;
+    color: #ffffff !important;
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-radius: 28px !important;
+    padding: 10px 28px !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
+}
+
+.rewind-outline-btn:hover {
+    border-color: var(--accent, #22c55e) !important;
+    color: var(--accent, #22c55e) !important;
+    background: transparent !important;
+    transform: translateY(-2px);
+}
+
+.rewind-outline-btn--muted {
+    color: #d4d4d8 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.rewind-outline-btn--muted:hover {
+    border-color: var(--accent, #22c55e) !important;
+    color: var(--accent, #22c55e) !important;
+}
+
+/* ---- Centered, Aligned 5-Stat Bento ---- */
+.rewind-bento-cell {
+    align-items: center !important;
+    text-align: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 26px 16px !important;
+    min-height: 0 !important;
+}
+
+.rewind-bento-label {
+    margin-top: 2px;
+}
+
+.rewind-bento-sub {
+    margin-top: 4px;
+}

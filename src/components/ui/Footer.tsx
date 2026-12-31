@@ -35,6 +35,7 @@ export default function Footer() {
                     <Link to="/docs">Docs</Link>
                     <Link to="/faq">FAQ</Link>
                     <Link to="/translate">Translate</Link>
+                    <Link to="/2026">2026 Rewind</Link>
                 </div>
 
                 <div className="footer-col">

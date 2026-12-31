@@ -40,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
             { to: "/faq", label: "FAQ" },
             { to: "/changelog", label: "Changelog" },
             { to: "/blog", label: "Blog" },
+            { to: "/2026", label: "2026 Rewind" },
         ],
     },
     { type: "link", to: "/translate", label: "Translate" },

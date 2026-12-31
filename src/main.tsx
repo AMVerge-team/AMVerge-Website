@@ -15,6 +15,7 @@ import Blog from './pages/Blog.tsx'
 import BlogPost from './pages/BlogPost.tsx'
 import FAQ from './pages/FAQ.tsx'
 import Translate from './pages/Translate.tsx'
+import Rewind2026 from './pages/Rewind2026.tsx'
 import NotFound from './pages/NotFound.tsx'
 
 // Sync saved accent hue before first render so routes without Navbar (e.g. /docs) share the site accent
@@ -43,6 +44,8 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/faq" element={<FAQ />} />
           <Route path="/translate" element={<Translate />} />
           <Route path="/translate/:locale" element={<Translate />} />
+          <Route path="/2026" element={<Rewind2026 />} />
+          <Route path="/rewind" element={<Navigate to="/2026" replace />} />
           <Route path="/gallery" element={<Navigate to="/" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
