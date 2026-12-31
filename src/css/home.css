@@ -191,6 +191,123 @@ body {
   color: var(--accent);
 }
 
+/* navbar dropdowns */
+.nav-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-dropdown-trigger {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.nav-dropdown-caret {
+  transition: transform 0.15s ease;
+}
+
+.nav-dropdown.is-open .nav-dropdown-caret,
+.nav-mobile-group-trigger.is-open .nav-dropdown-caret {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 156px;
+  padding: 5px;
+  background: rgba(8, 8, 10, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 120;
+  text-align: left;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+.nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 5px;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #a1a1aa;
+  text-decoration: none;
+  text-align: left;
+  white-space: nowrap;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.nav-dropdown-item:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nav-dropdown-item.nav-active {
+  color: var(--accent, #22c55e);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+/* mobile dropdown groups */
+.nav-mobile-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.nav-mobile-group-trigger {
+  appearance: none;
+  background: none;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.nav-mobile-sublinks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background: #000000;
+  min-width: 180px;
+}
+
+.nav-mobile-sublink {
+  font-family: var(--body-font);
+  font-size: 16px;
+  color: #a1a1aa;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.nav-mobile-sublink:hover,
+.nav-mobile-sublink.nav-active {
+  color: var(--accent);
+}
+
 /* right action group */
 .nav-actions {
   display: flex;
